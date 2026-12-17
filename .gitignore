@@ -1,0 +1,14 @@
+.venv/
+.runtime/
+__pycache__/
+*.pyc
+models/
+*.pt
+*.gguf
+*.jpg
+*.jpeg
+*.png
+settings.env
+.env
+.DS_Store
+._*
