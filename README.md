@@ -1,41 +1,84 @@
 # PiLens
 
-A local Raspberry Pi camera console with YOLO object detection, JPEG snapshots, CSV event export and a Chinese-language assistant. Inference runs on the Pi. The assistant sends text to a local language model and can select detection, photo or device status. Camera frames stay in the local camera pipeline and connected browser.
+**English** · [简体中文](README.zh-CN.md)　|　[Wiki](https://github.com/Liu123215/PiLens/wiki) · [Setup](https://github.com/Liu123215/PiLens/wiki/Getting-started) · [Configuration](https://github.com/Liu123215/PiLens/wiki/Configuration) · [Troubleshooting](https://github.com/Liu123215/PiLens/wiki/Troubleshooting) · [API & tests](https://github.com/Liu123215/PiLens/wiki/Reference)
 
-## Quick start
+Turn a Raspberry Pi and a camera into a local object detection console. Watch a live feed, identify objects with YOLO, save a JPEG or export a CSV of appearances. The interface is in Chinese. The [bilingual control guide](https://github.com/Liu123215/PiLens/wiki) maps each button to its action.
 
-Open index.html directly for a simulated preview. For live use, start with 64-bit Raspberry Pi OS, a supported camera, working Raspberry Pi OS package sources and network access for setup. Verify the camera with `rpicam-hello --list-cameras`. Close other camera applications.
+**No Pi handy?** Download the repository and open [index.html](index.html) directly from disk. Move the confidence slider from **45% to 65%**. The phone disappears because its simulated score is 62%. The keyboard and cup remain. This preview uses fixed demo data and needs no camera or model.
+
+## What runs where
+
+```mermaid
+flowchart LR
+    Cam["CSI or USB camera"] -->|Frame| Pi["PiLens on the Pi"]
+    Pi -->|Frame| Y["YOLO on CPU"]
+    Y -->|Boxes| Pi
+    Pi -->|JPEG and boxes| UI["Browser"]
+    UI -->|Controls or text| Pi
+    Pi -.->|Text only| L["Optional local LLM"]
+    L -.->|Tool names| Pi
+```
+
+The browser draws the boxes and handles downloads. The optional assistant selects from three actions — detect objects, take a photo and check device status. Camera frames stay in the Pi and browser pipeline. **Direct controls work without an LLM.**
+
+## Run on a Raspberry Pi
+
+Use 64-bit Raspberry Pi OS with Git, working package sources and internet access for installation. Close other camera apps. For CSI cameras, check that `rpicam-hello --list-cameras` lists your sensor.
 
 ```bash
+git clone https://github.com/Liu123215/PiLens.git
+cd PiLens
 bash install.sh
+```
+
+[install.sh](install.sh) uses `sudo` for system packages, creates `.venv`, installs Python dependencies and fetches YOLO26n weights. It copies [settings.env.example](settings.env.example) to `settings.env` if missing. For a USB camera, uncomment `PI_USB=0` there and adjust the device index before starting.
+
+```bash
 bash start.sh
 ```
 
-Open http://127.0.0.1:8766/ on the Pi. Opening the live page activates the camera. Use the stop button to release it. To access from another computer, keep this command running there, replacing USER and PI_HOST with your own values.
+Open <http://127.0.0.1:8766/> on the Pi. **Opening the live page activates the camera** and enables continuous detection. The first detection loads the model. Click **停止摄像头** to release the camera and press `Ctrl+C` in the server terminal to quit.
+
+### Connect from another computer
+
+For a headless Pi, use `PI_HEADLESS=1 bash start.sh` as the launch command. On the client computer, replace `USER` and `PI_HOST` with the Pi’s SSH username and hostname or IP, then keep this tunnel running.
 
 ```bash
 ssh -N -L 127.0.0.1:8766:127.0.0.1:8766 USER@PI_HOST
 ```
 
-Keep the server on loopback. It has no user login. Avoid untrusted models and settings files. The installer uses sudo for OS packages, creates a virtual environment and fetches YOLO26n weights. Check the Ultralytics terms before redistributing or deploying. No model weights or captured images are included.
+Open <http://127.0.0.1:8766/> on the client. PiLens has no user login. Keep it bound to loopback and use port 8766 on both ends.
 
-## Configuration
+## First session
 
-Edit settings.env and restart. The default example expects an independently running llama.cpp server at 127.0.0.1:8080 with alias pi-chat and JSON schema support. The tested model was Qwen3.5-2B. Alternatively set PI_BACKEND=ollama and PI_LLM to an installed Ollama model on port 11434. Installation does not provision either LLM. The camera and device controls work independently.
+| Goal | Control | What to expect |
+| --- | --- | --- |
+| Inspect one frame | Turn off **连续检测**, click **识别一次** | A fresh detection with labels and scores. Adjust **置信度阈值** from 10% to 95%. |
+| Save what you see | **保存画面** | A JPEG of the canvas with any visible boxes. Turn detection off and wait one frame for a clean image. |
+| Count appearances | **记录目标出现** → **导出 CSV** | A row when a class count rises. An object can be counted again after disappearing. Export before refreshing. |
+| Check the Pi | **设备状态** | CPU temperature when available, free memory and disk space. |
 
-Use PI_USB=0 for a USB camera. PI_SIZE controls inference resolution. For a compatible custom detector, change PI_YOLO to a trusted local model path. Detection confidence is adjustable from 10% to 95%. The event log counts appearances and increases per class, so reappearing objects can be counted again. Export before refreshing.
+The browser keeps the latest **500 events**. Each row contains `time_utc,label,count`. See [how a count of 1 → 3 → 0 → 1 is recorded](https://github.com/Liu123215/PiLens/wiki/Reference).
 
-## 树莓派实机使用
+## Models and settings
 
-在项目目录依次运行上面的安装和启动命令。在本机浏览器打开页面即可取景。首次推理需要加载模型。助手可尝试“识别画面里的物品，再查温度”。拍照会触发浏览器下载。若只需取景、识别或查看设备状态，可直接点按钮，无需启动语言模型。退出前点击停止摄像头。
+Edit `settings.env` and restart with [start.sh](start.sh). The launcher sources this file as shell code. Use trusted settings and weights.
+
+- **Detection** — `PI_YOLO=models/yolo26n.pt` selects the detector. `PI_SIZE=320` controls inference size. To detect custom classes, supply a compatible model trained on them.
+- **Assistant** — Start a separate llama.cpp server with JSON schema support at `127.0.0.1:8080` and alias `pi-chat` to match the example. For Ollama on port `11434`, set `PI_BACKEND=ollama` and `PI_LLM` to an installed model name. The installer provisions neither server.
+- **Try it** — Send **识别画面里的物品，再查温度** (“Identify objects, then check the temperature”). Expect `detect` followed by `status`. **拍一张照片** requests a fresh photo without overlays.
 
 ## Hardware tests
 
-With the server running and no other camera clients, run the following in another terminal on the Pi. The suite temporarily activates and stops the camera without saving images.
+Keep the server running, close all camera clients and run the first command in another terminal on the Pi. The second also checks assistant tool selection.
 
 ```bash
 .venv/bin/python tests/smoke.py
 TEST_AGENT=1 .venv/bin/python tests/smoke.py
 ```
 
-Tested on an existing Raspberry Pi 5 installation with CSI OV5647, 640×480 JPEG output, Python 3.13, YOLO26n at 320 and llama.cpp. The tests cover capture, reopening, concurrent inference, validation, cross-origin rejection and optional tool selection. They do not measure detection accuracy or verify a clean OS installation.
+The [smoke tests](tests/smoke.py) temporarily activate the camera without saving images. They cover capture, reopening, concurrent requests, input validation and cross-origin rejection.
+
+**Previously tested setup** — Raspberry Pi 5, CSI OV5647, 640 × 480 JPEG, Python 3.13, YOLO26n at 320 and Qwen3.5-2B via llama.cpp. The tests do not measure accuracy or verify installation on a clean OS.
+
+Model weights and captured images are excluded from the repository. Review the applicable Ultralytics terms before deployment or redistribution.
