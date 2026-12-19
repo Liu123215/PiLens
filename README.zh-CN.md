@@ -1,0 +1,84 @@
+# PiLens
+
+[English](README.md) · **简体中文**　|　[Wiki 首页](https://github.com/Liu123215/PiLens/wiki) · [快速上手](https://github.com/Liu123215/PiLens/wiki/Getting-started) · [模型配置](https://github.com/Liu123215/PiLens/wiki/Configuration) · [故障排查](https://github.com/Liu123215/PiLens/wiki/Troubleshooting) · [接口与测试](https://github.com/Liu123215/PiLens/wiki/Reference)
+
+PiLens 把树莓派和摄像头变成一个本地视觉工作台。打开浏览器，就能看实时画面、用 YOLO 识别物品、保存 JPEG 照片，或把物品出现的记录导出为 CSV。界面使用中文，[Wiki 首页](https://github.com/Liu123215/PiLens/wiki) 提供中英文按钮对照。
+
+**手边没有树莓派也能试。** 下载仓库后，在电脑上用浏览器直接打开本地的 [index.html](index.html)。将置信度阈值从 **45% 调到 65%**，手机的检测框会消失，键盘和杯子的框仍然保留。手机的模拟得分是 62%，刚好低于新的阈值。预览使用固定的演示数据，无需摄像头和模型。
+
+## 画面和指令如何处理
+
+```mermaid
+flowchart LR
+    Cam["CSI 或 USB 摄像头"] -->|画面| Pi["树莓派上的 PiLens"]
+    Pi -->|画面| Y["CPU 上的 YOLO"]
+    Y -->|检测框| Pi
+    Pi -->|JPEG 和检测框| UI["浏览器"]
+    UI -->|按钮操作或文字指令| Pi
+    Pi -.->|仅发送文字| L["可选的本地语言模型"]
+    L -.->|工具名称| Pi
+```
+
+摄像头画面在树莓派和连接的浏览器之间传输。浏览器负责绘制检测框和下载文件。可选的本地助手根据文字指令选择识别、拍照或查询设备状态。**不安装语言模型也能直接使用这些基础功能。**
+
+## 在树莓派上运行
+
+准备 64 位 Raspberry Pi OS、Git、可用的软件源和网络连接。先关闭其他占用摄像头的应用。使用 CSI 排线摄像头时，先运行 `rpicam-hello --list-cameras`，确认系统能列出摄像头。
+
+```bash
+git clone https://github.com/Liu123215/PiLens.git
+cd PiLens
+bash install.sh
+```
+
+[安装脚本](install.sh) 使用 `sudo` 安装系统依赖，创建 `.venv` 虚拟环境，安装 Python 包并下载 YOLO26n 权重。如果没有 `settings.env`，脚本会从[示例配置](settings.env.example)复制一份。使用 USB 摄像头时，先在 `settings.env` 中取消 `PI_USB=0` 的注释，按实际设备修改编号。
+
+```bash
+bash start.sh
+```
+
+在树莓派上访问 <http://127.0.0.1:8766/>。**打开实机页面就会启动摄像头**，默认开启连续检测。第一次识别需要加载模型。用完后点击「停止摄像头」释放设备，在服务终端按 `Ctrl+C` 退出。
+
+### 从另一台电脑访问
+
+如果树莓派不接显示器，启动时改用 `PI_HEADLESS=1 bash start.sh`。在另一台电脑上打开终端，将 `USER` 和 `PI_HOST` 分别替换为树莓派的 SSH 用户名和主机名或 IP，运行以下命令并保持连接。
+
+```bash
+ssh -N -L 127.0.0.1:8766:127.0.0.1:8766 USER@PI_HOST
+```
+
+在这台电脑上访问 <http://127.0.0.1:8766/>。PiLens 没有登录验证，请保留本机监听，隧道两端都使用端口 8766。
+
+## 第一次使用
+
+| 想做什么 | 怎么操作 | 会看到什么 |
+| --- | --- | --- |
+| 只识别一帧 | 关闭「连续检测」，点击「识别一次」 | 新画面中的类别和置信度。阈值可在 10%–95% 之间调节。 |
+| 保存当前画面 | 点击「保存画面」 | 浏览器下载 JPEG，保留可见的检测框。想要无框照片，可关闭连续检测，等画面更新后再保存。 |
+| 记录物品出现 | 开启「记录目标出现」，完成检测后点「导出 CSV」 | 某类物品数量增加时新增一行。同一物品消失后再出现，可能被再次记录。 |
+| 查看设备状态 | 点击「设备状态」 | 可读取的 CPU 温度、可用内存和磁盘剩余空间。 |
+
+浏览器最多保留最近 **500 条记录**，刷新页面前记得导出。CSV 的三列是 `time_utc,label,count`，分别表示 UTC 时间、类别和该帧中的同类物品总数。[查看杯子从 1 → 3 → 0 → 1 时的记录示例](https://github.com/Liu123215/PiLens/wiki/Reference)。
+
+## 模型和配置
+
+修改 `settings.env` 后，通过[启动脚本](start.sh)重启服务。启动脚本会将该文件作为 Shell 代码执行，请只使用可信的配置文件和模型权重。
+
+- **目标检测**　`PI_YOLO=models/yolo26n.pt` 指定权重，`PI_SIZE=320` 控制推理输入尺寸。要识别自定义类别，需提供用相应类别训练过的兼容模型。
+- **本地助手**　示例配置连接 `127.0.0.1:8080` 上支持 JSON Schema 的 llama.cpp 服务，模型别名为 `pi-chat`。若使用端口为 `11434` 的 Ollama，请设置 `PI_BACKEND=ollama`，并将 `PI_LLM` 改为已安装的模型名。两种服务都需要自行部署。
+- **试一句指令**　发送“识别画面里的物品，再查温度”，预期依次看到 `detect` 和 `status`。发送“拍一张照片”可请求助手重新采集一张无框照片。
+
+## 实机测试
+
+保持服务运行，关闭预览页和其他摄像头客户端，在树莓派另一个终端进入项目目录。第一行运行基础测试，第二行额外检查助手的工具选择。
+
+```bash
+.venv/bin/python tests/smoke.py
+TEST_AGENT=1 .venv/bin/python tests/smoke.py
+```
+
+[测试脚本](tests/smoke.py)会临时启停摄像头，检查画面采集、设备重开、并发请求、参数校验和跨源请求拒绝。测试过程中不保存照片。
+
+**项目已有实测环境**　树莓派 5、CSI OV5647、640 × 480 JPEG、Python 3.13、推理尺寸为 320 的 YOLO26n，以及通过 llama.cpp 运行的 Qwen3.5-2B。测试范围不包含识别准确率评测和全新系统安装验证。
+
+仓库不包含模型权重和实拍图片。部署或再分发前，请查阅适用的 Ultralytics 使用条款。
