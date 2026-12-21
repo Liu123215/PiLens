@@ -1,0 +1,8 @@
+# Optional training and ONNX comparison on a development machine with Python 3.12.
+# The simulator and the built-in classifier run on the Python standard library.
+numpy==2.3.5
+scipy==1.17.0
+scikit-learn==1.8.0
+threadpoolctl==3.6.0
+onnx==1.19.1
+onnxruntime==1.23.2

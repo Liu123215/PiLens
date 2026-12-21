@@ -8,6 +8,7 @@ models/
 *.jpg
 *.jpeg
 *.png
+!robot/research/console.png
 settings.env
 .env
 .DS_Store

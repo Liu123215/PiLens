@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "op": "goto",
+      "target": "A"
+    },
+    {
+      "op": "scan"
+    },
+    {
+      "op": "goto",
+      "target": "B"
+    },
+    {
+      "op": "goto",
+      "target": "C"
+    },
+    {
+      "op": "scan"
+    },
+    {
+      "op": "goto",
+      "target": "D"
+    },
+    {
+      "op": "goto",
+      "target": "H"
+    }
+  ],
+  "speed": 0.65
+}

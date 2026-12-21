@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f1f5f5" />
+    <title>PiLens · 无人车控制台</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <a href="#drive" class="brand"><img src="/logo.svg" alt="" />PiLens<span>ROVER</span></a>
+        <nav aria-label="控制台">
+          <a href="#drive" data-icon="drive">驾驶台</a>
+          <a href="#tasks" data-icon="route">任务编排</a>
+          <a href="#copilot" data-icon="ai">AI 副驾</a>
+          <a href="#sensors" data-icon="lidar">感知</a>
+          <a href="#runs" data-icon="history">运行记录</a>
+          <a href="#extensions" data-icon="plugins">扩展</a>
+        </nav>
+        <div class="host-info">
+          <span id="online"><i></i>连接中</span
+          ><button id="estop" class="danger" data-icon="stop">急停<kbd>Esc</kbd></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="notice" id="banner" hidden role="alert">
+        <span data-icon="alert" id="noticeText"></span><button id="recover" hidden>恢复</button>
+      </section>
+      <div id="dashboard" class="columns">
+        <div class="stack">
+          <section id="mapPanel" class="panel">
+            <div class="bar">
+              <h2 data-icon="map">实时地图</h2>
+              <span class="tag sim">仿真</span>
+              <div class="push segment">
+                <button data-map="route" class="selected">路径</button><button data-map="cloud">点云</button
+                ><button data-map="grid">栅格</button><button data-map="front">前视</button>
+              </div>
+              <button
+                id="expand"
+                class="square"
+                data-icon="arrows"
+                title="展开地图"
+                aria-label="展开地图"
+              ></button>
+            </div>
+            <div id="scene">
+              <canvas id="map" aria-label="仿真场地及规划路线"></canvas>
+              <div class="mapTitle">
+                <span class="live-dot"></span>Rover 01<span id="mapMode">连接中</span
+                ><select id="layout" aria-label="切换仿真场地" title="切换仿真场地"></select>
+              </div>
+              <div id="legend"><span>规划路线</span><span>已行驶</span><span>激光回波</span></div>
+              <div id="gridLegend" hidden>
+                <span>已探测</span><span>占用</span><span id="gridSummary"></span>
+              </div>
+              <span id="cursor" hidden></span>
+              <div id="mapControls">
+                <button class="mapBtn" id="pointTool" data-icon="pin" title="点选地图添加途经点">
+                  加点
+                </button>
+                <button class="mapBtn" id="boxTool" data-icon="crate" title="点选地图投放临时障碍">
+                  障碍
+                </button>
+                <button class="mapBtn" id="clearBoxes" data-icon="trash" hidden title="移除所有临时障碍">
+                  清障
+                </button>
+                <button class="mapBtn" id="reset" data-icon="reset" title="重置仿真场地">复位</button>
+              </div>
+            </div>
+            <div class="metrics" id="metrics">
+              <div><span data-icon="speed">线速度</span><strong id="speed">—</strong> m/s</div>
+              <div><span data-icon="compass">航向角</span><strong id="yaw">—</strong> °</div>
+              <div><span data-icon="lidar">最近回波</span><strong id="nearest">—</strong> m</div>
+              <div><span data-icon="route">累计里程</span><strong id="distance">—</strong> m</div>
+            </div>
+          </section>
+          <section id="remotePanel" class="panel">
+            <div class="remote-copy">
+              <h2 data-icon="remote">手动控制</h2>
+              <p id="manualHint">按住方向键移动，松开即停</p>
+            </div>
+            <div id="pad" aria-label="方向控制">
+              <button data-dir="left" data-icon="left" title="原地左转 A" aria-label="原地左转"></button>
+              <button data-dir="forward" data-icon="up" title="前进 W" aria-label="前进"></button>
+              <button data-dir="reverse" data-icon="down" title="后退 S" aria-label="后退"></button>
+              <button data-dir="right" data-icon="right" title="原地右转 D" aria-label="原地右转"></button>
+            </div>
+            <label class="slider"
+              >速度上限 <output id="jogValue"></output
+              ><input aria-label="手动速度" id="jog" type="range" min="10" max="50" step="5" value="35"
+            /></label>
+          </section>
+          <section class="panel" id="timeline">
+            <div class="bar">
+              <h2 data-icon="list">车端动态</h2>
+              <button class="push text" id="allEvents">查看全部</button>
+            </div>
+            <div id="events" class="events"></div>
+          </section>
+        </div>
+        <div class="stack">
+          <section id="progressPanel" class="panel">
+            <div class="bar">
+              <h2 data-icon="task">任务进度</h2>
+              <span class="tag" id="phase">草稿</span>
+              <a class="push text" href="#tasks" id="editLink" data-icon="edit">编排</a>
+            </div>
+            <div class="progress-body">
+              <div class="row"><strong id="taskName">环场巡检</strong><b id="percent">0%</b></div>
+              <progress id="progress" max="100" value="0" aria-label="进度"></progress>
+              <div class="row task-meta"><span id="stepCount">—</span><span id="taskLength">—</span></div>
+              <small id="estimate" hidden></small>
+              <div id="sequence"></div>
+              <div class="actions">
+                <button class="primary" id="run" disabled>启动任务</button>
+                <button id="cancel" hidden>取消任务</button>
+              </div>
+              <small class="feedback" id="planError" hidden></small>
+            </div>
+          </section>
+          <section id="editor" class="panel" hidden>
+            <div class="bar">
+              <h2 data-icon="route" id="editorTitle">编辑任务</h2>
+              <button class="push text" id="clearSteps" data-icon="trash">清空</button>
+            </div>
+            <div class="inset">
+              <label class="field" id="presetsField"
+                >载入预设<select id="preset" aria-label="载入预设"></select
+              ></label>
+              <div class="row spread"><b>执行顺序</b><small id="editorCount"></small></div>
+              <ol id="stepList"></ol>
+              <div id="stepStatus" hidden>
+                <div class="row"><strong id="currentStep"></strong><span id="stepElapsed"></span></div>
+                <progress id="stepProgress" value="0" max="100" aria-label="当前步骤进度"></progress>
+                <p id="stepHint"></p>
+              </div>
+              <div id="editControls">
+                <div id="builder">
+                  <select aria-label="添加动作" id="actionType">
+                    <option value="A">前往 A</option>
+                    <option value="B">前往 B</option>
+                    <option value="C">前往 C</option>
+                    <option value="D">前往 D</option>
+                    <option value="H">返回基站</option>
+                    <option value="scan">激光扫描</option>
+                    <option value="wait">等待（秒）</option>
+                    <option value="turn">转向（度）</option>
+                  </select>
+                  <input id="arg" type="number" aria-label="动作参数" hidden />
+                  <button id="addStep" data-icon="plus">添加</button>
+                </div>
+                <p>也可以用地图的「加点」添加坐标。正角度左转，负角度右转。</p>
+                <label class="slider"
+                  >巡航限速 <output id="cruiseValue"></output
+                  ><input
+                    aria-label="巡航限速"
+                    type="range"
+                    id="cruise"
+                    min="10"
+                    max="90"
+                    value="65"
+                    step="5"
+                /></label>
+              </div>
+              <div class="actions">
+                <button id="loadDraft" data-icon="upload">导入任务</button
+                ><button id="saveDraft" data-icon="download">导出任务</button>
+              </div>
+              <input id="draftFile" type="file" accept=".json" hidden />
+            </div>
+          </section>
+          <section id="workflow" class="panel" hidden>
+            <div class="bar">
+              <h2 data-icon="list">方案检查</h2>
+              <span id="reviewStatus" class="tag push">等待方案</span>
+            </div>
+            <div class="inset">
+              <div id="review"></div>
+              <p>
+                指挥和导航角色可以提案。车端用实际地图检查路线，安全与统计由程序复核。载入草稿后仍需确认启动。
+              </p>
+            </div>
+          </section>
+          <section id="assistant" class="panel">
+            <div class="bar">
+              <h2 data-icon="ai">AI 副驾</h2>
+              <a
+                id="chatOpen"
+                class="text"
+                href="#copilot"
+                data-icon="arrows"
+                title="打开 AI 工作区"
+                aria-label="打开 AI 工作区"
+              ></a>
+              <select id="provider" class="push" aria-label="AI 后端"></select>
+              <button
+                class="square"
+                id="clearChat"
+                data-icon="trash"
+                title="清空对话"
+                aria-label="清空对话"
+              ></button>
+            </div>
+            <div class="chat-body">
+              <div id="roles" class="segment"></div>
+              <div id="modelHint" hidden></div>
+              <div id="messages" role="log" aria-live="polite"></div>
+              <div id="suggest"></div>
+              <form id="composer">
+                <textarea
+                  id="prompt"
+                  rows="2"
+                  maxlength="1000"
+                  placeholder="描述任务，或询问车辆状态…"
+                  aria-label="发送消息"
+                ></textarea>
+                <div class="row">
+                  <small id="chatHint">仅建议，执行前需确认</small
+                  ><button
+                    class="primary square"
+                    id="send"
+                    data-icon="send"
+                    aria-label="发送"
+                    type="submit"
+                  ></button>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div id="view-sensors" class="columns" hidden>
+        <div class="stack">
+          <section class="panel">
+            <div class="bar">
+              <h2 data-icon="lidar">激光雷达</h2>
+              <span class="tag sim" id="scanSource">仿真</span
+              ><button class="push text" id="liveScan" hidden>返回实时</button>
+            </div>
+            <div class="radar"><canvas id="radar" aria-label="车体坐标下的激光扫描点云"></canvas></div>
+            <div class="metrics">
+              <div><span>扫描线数</span><strong id="beams">—</strong></div>
+              <div><span>最大量程</span><strong id="range">—</strong> m</div>
+              <div><span>最近回波</span><strong id="hit">—</strong> m</div>
+              <div><span>角分辨率</span><strong id="resolution">—</strong> °</div>
+            </div>
+          </section>
+          <section class="panel" id="quality">
+            <div class="bar">
+              <h2 data-icon="ai">单帧信号分析</h2>
+              <span class="tag sim" id="signalEngine"></span>
+              <button class="text push" id="analyze" data-icon="bolt">分析当前帧</button>
+            </div>
+            <div class="inset">
+              <div id="result" hidden role="status">
+                <div class="row">
+                  <b id="prediction"></b>
+                  <small id="analyzedAt" class="push"></small>
+                </div>
+                <p id="findings"></p>
+              </div>
+              <p>本地模型只用 180 线、360°、8 米量程的仿真数据训练。分析结果仅供实验，不参与制动。</p>
+              <div class="row samples">
+                <span>试试样本</span>
+                <button data-sample="dropout">连续缺测</button>
+                <button data-sample="spikes">零散跳点</button>
+                <button data-sample="stuck">固定读数</button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="stack">
+          <section class="panel">
+            <div class="bar">
+              <h2 data-icon="chip">传感器测试</h2>
+              <span class="push tag" id="scanStatus"></span>
+            </div>
+            <div class="inset">
+              <button id="externalScan" class="wide" data-icon="lidar">查看外接 LiDAR</button>
+              <p id="externalInfo"></p>
+              <p>可导入 ROS LaserScan 格式的单帧 JSON 离线查看。导入的回波不会控制车辆。</p>
+              <input type="file" id="scanFile" accept=".json" hidden />
+              <div class="actions">
+                <button id="loadScan" data-icon="upload">导入扫描</button
+                ><button id="saveScan" data-icon="download">导出扫描</button>
+              </div>
+              <hr />
+              <p>模拟断开激光雷达会立即制动，恢复后需要手动继续任务。</p>
+              <button class="wide" id="toggleSensor">模拟 LiDAR 断连</button>
+              <hr />
+              <div class="row"><b>场地建图</b><span id="coverage" class="tag sim"></span></div>
+              <p id="gridDetails"></p>
+              <div class="actions">
+                <button id="showGrid" data-icon="map">查看栅格</button
+                ><button id="saveGrid" data-icon="download">导出地图</button>
+              </div>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="bar">
+              <h2 data-icon="camera">PiLens 视觉</h2>
+              <span class="push tag" id="cameraStatus"></span>
+            </div>
+            <div class="inset">
+              <canvas id="camera" hidden></canvas>
+              <p id="cameraHint"></p>
+              <button class="wide" data-icon="camera" id="snap">识别一帧</button>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="bar">
+              <h2 data-icon="car">差速底盘</h2>
+              <span class="tag sim">仿真</span>
+            </div>
+            <div class="inset data" id="telemetry"></div>
+          </section>
+        </div>
+      </div>
+      <div class="columns" id="view-runs" hidden>
+        <section class="panel">
+          <div class="bar">
+            <h2 data-icon="history">轨迹回放</h2>
+            <span class="tag" id="runStatus">未选择</span
+            ><button id="exportRun" class="push text" data-icon="download">导出记录</button>
+          </div>
+          <div class="replay-scene"><canvas id="replay" aria-label="历史轨迹"></canvas></div>
+          <div class="inset">
+            <div id="tracePanel" hidden>
+              <div class="row">
+                <small id="traceStats"></small
+                ><button class="text" id="saveTrace" data-icon="download">轨迹 CSV</button>
+              </div>
+              <canvas id="speedPlot" aria-label="线速度曲线，橙色标记表示激光扫描"></canvas>
+            </div>
+            <div class="player">
+              <select id="playRate" aria-label="回放倍速">
+                <option value="1">1×</option>
+                <option value="2">2×</option>
+                <option value="4">4×</option>
+              </select>
+              <button class="square" id="play" aria-label="回放" data-icon="play"></button
+              ><input type="range" id="seek" min="0" max="100" value="0" aria-label="回放进度" /><output
+                id="replayTime"
+              ></output>
+            </div>
+            <div id="runData"></div>
+            <div id="runScans" class="actions"></div>
+            <div id="runEvents" class="events"></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="bar">
+            <h2 data-icon="list">运行记录</h2>
+            <button class="push text" id="loadRecord" data-icon="upload">打开记录</button>
+            <input id="recordFile" type="file" accept=".json" hidden />
+            <button class="square" data-icon="reset" id="refresh" title="刷新" aria-label="刷新"></button>
+          </div>
+          <div class="inset">
+            <p>车端保留最近 50 次任务。回放只展示已记录的轨迹，不会发出运动指令。</p>
+            <div id="runList"></div>
+          </div>
+        </section>
+      </div>
+      <div id="view-extensions" hidden>
+        <section class="panel">
+          <div class="bar">
+            <h2 data-icon="plugins">主机与扩展</h2>
+            <span class="tag sim">仅仿真</span>
+          </div>
+          <div class="nodes" id="nodes"></div>
+        </section>
+        <section class="panel">
+          <div class="bar">
+            <h2 data-icon="ai">AI 后端</h2>
+            <a href="#copilot" class="push text">返回副驾</a>
+          </div>
+          <div class="inset">
+            <p>
+              在驾驶台选择后端。离线助手能解析固定格式的任务，其他后端需要你部署模型或配置密钥。模型只能提供建议。「检查连接」只查询本机模型列表，不发送对话。
+            </p>
+            <div id="models"></div>
+            <p>
+              OpenAI 通过独立的 API 计费。密钥只在母机环境里设置，不要发给副驾。选择云端后会发送问题、最近 6
+              条同后端同角色消息、上一份方案及仿真状态摘要，不发送图片或点云。
+            </p>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="bar"><h2 data-icon="chip">后续硬件接入</h2></div>
+          <div class="inset">
+            <p>
+              本控制台的运动输出始终进入二维仿真。实车还需要电机驱动、编码器、LiDAR
+              标定、独立急停和实地验证。导入扫描与相机识别仅用于观察。
+            </p>
+            <p>
+              在树莓派上运行 <code>python3 -m robot.host</code>，通过 SSH 转发 8791 端口后，在电脑运行
+              <code>python3 -m robot.station --host-port 8791</code> 可让两机分开运行仿真。
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+    <dialog id="confirm">
+      <form method="dialog">
+        <div class="row">
+          <h2 id="confirmTitle"></h2>
+          <button class="danger push" type="button" data-emergency data-icon="stop">急停</button>
+        </div>
+        <p id="confirmBody"></p>
+        <div class="actions">
+          <button value="no" autofocus>返回</button
+          ><button id="confirmYes" class="primary" value="yes">确认</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="eventDialog">
+      <div class="bar">
+        <h2>车端动态</h2>
+        <button class="danger push" type="button" data-emergency data-icon="stop">急停</button>
+        <button class="square" id="closeEvents" autofocus aria-label="关闭" data-icon="close"></button>
+      </div>
+      <div class="events" id="eventList"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

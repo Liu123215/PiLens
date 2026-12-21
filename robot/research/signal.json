@@ -1,0 +1,138 @@
+{
+  "classes": [
+    "baseline",
+    "dropout",
+    "spikes",
+    "stuck"
+  ],
+  "training_sites": [
+    "warehouse",
+    "yard"
+  ],
+  "evaluation_site": "slalom",
+  "seed": 92117,
+  "nominal": {
+    "frames": 1200,
+    "correct": 1192,
+    "confusion": [
+      [
+        292,
+        5,
+        3,
+        0
+      ],
+      [
+        0,
+        300,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        300,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        300
+      ]
+    ],
+    "onnx_max_absolute_error": 3.4442427376824014e-07
+  },
+  "mild": {
+    "frames": 1200,
+    "correct": 1145,
+    "confusion": [
+      [
+        293,
+        1,
+        5,
+        1
+      ],
+      [
+        1,
+        299,
+        0,
+        0
+      ],
+      [
+        46,
+        1,
+        253,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        300
+      ]
+    ],
+    "onnx_max_absolute_error": 4.436787535699871e-07
+  },
+  "baseline_model": {
+    "nominal": {
+      "frames": 1200,
+      "correct": 1198,
+      "confusion": [
+        [
+          300,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          300,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          298,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          300
+        ]
+      ]
+    },
+    "mild": {
+      "frames": 1200,
+      "correct": 607,
+      "confusion": [
+        [
+          300,
+          0,
+          0,
+          0
+        ],
+        [
+          201,
+          99,
+          0,
+          0
+        ],
+        [
+          205,
+          0,
+          95,
+          0
+        ],
+        [
+          187,
+          0,
+          0,
+          113
+        ]
+      ]
+    }
+  }
+}
