@@ -2,7 +2,7 @@
 
 先在电脑完成一次巡检，再把车端程序搬到树莓派。两种部署都使用同一套二维仿真。程序不写 GPIO，不连接电机，也不向 ROS 发布速度指令。
 
-[使用与研究报告](RESEARCH.md) · [接口和开发指南](DEVELOPMENT.md) · [练习任务](examples/patrol.json) · [代码审核](REVIEW.md)
+[图文报告（PDF，11 页）](research/PiLens-Rover-Report.pdf) · [实验数据和复现步骤](RESEARCH.md) · [接口和开发指南](DEVELOPMENT.md) · [练习任务](examples/patrol.json) · [代码审核](REVIEW.md)
 
 ![巡检中的驾驶台，包括地图、实时里程、任务进度与 AI 副驾](research/console.png)
 
