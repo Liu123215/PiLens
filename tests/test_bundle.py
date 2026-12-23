@@ -23,6 +23,7 @@ class Bundle(unittest.TestCase):
             self.assertEqual(target.read_bytes(), contents)
             with zipfile.ZipFile(target) as z:
                 self.assertIn("robot/web/index.html", z.namelist())
+                self.assertIn("robot/data/bom.csv", z.namelist())
                 self.assertIsNone(z.testzip())
                 for name in z.namelist():
                     self.assertTrue(name == "__main__.py" or name.startswith("robot/"))
@@ -48,6 +49,8 @@ class Bundle(unittest.TestCase):
                     self.assertIn(b"PiLens", res.read())
                 with urlopen(base + "/app.js", timeout=2) as res:
                     self.assertIn(b"updatePlan", res.read())
+                with urlopen(base + "/bom.json", timeout=2) as res:
+                    self.assertEqual(json.load(res)[0]["编号"], "M01")
                 req = Request(
                     base + "/api/state",
                     data=b'{"client":"zip-2026"}',

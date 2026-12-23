@@ -33,7 +33,8 @@ def build(destination):
         raise ValueError("output must have a .pyz suffix")
     files = {"__main__.py": BOOTSTRAP}
     package = ROOT / "robot"
-    files["robot/data/laser_mlp.json"] = (package / "data" / "laser_mlp.json").read_bytes()
+    for name in ("laser_mlp.json", "bom.csv"):
+        files["robot/data/" + name] = (package / "data" / name).read_bytes()
     for path in [*package.glob("*.py"), *(package / "web").iterdir()]:
         if (
             path.is_file()

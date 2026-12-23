@@ -375,6 +375,51 @@
           </div>
           <div class="nodes" id="nodes"></div>
         </section>
+        <section class="panel" id="materials">
+          <div class="bar">
+            <h2 data-icon="crate">全套材料清单</h2>
+            <button id="bomToggle" class="text push" aria-expanded="false" aria-controls="bomBody">
+              查看清单
+            </button>
+          </div>
+          <div class="inset">
+            <p>
+              按一台室内教学小车估算。已有电脑即可仿真，外接相机和激光仅供观察。底盘、供电和独立停机套件须由厂商配套验证。
+            </p>
+            <div id="bomBody" hidden>
+              <div class="bom-summary">
+                <label
+                  >准备到哪一步
+                  <select id="bomPhase">
+                    <option value="0">仅电脑仿真</option>
+                    <option value="1">含树莓派与视觉台架</option>
+                    <option value="2">再加激光观察</option>
+                    <option value="3" selected>全套含底盘与场地</option>
+                  </select>
+                </label>
+                <div><small>累计预算估算 · 人民币</small><strong id="bomCost">—</strong></div>
+                <div><small>待购 / 计价项</small><strong id="bomCount">—</strong></div>
+              </div>
+              <p>
+                在“已有”中抵扣库存。选配勾选后计入各阶段，随套件只核对数量。估算不含场租、人工、运费或 API
+                费用。修改只保存在当前浏览器。
+              </p>
+              <div class="bom-tools">
+                <input
+                  type="search"
+                  id="bomSearch"
+                  placeholder="搜索编号、物料或接口"
+                  aria-label="搜索材料"
+                />
+                <label><input type="checkbox" id="bomMissing" />只看待购</label>
+                <button id="bomCSV" data-icon="download">导出所示 CSV</button>
+                <button class="text" id="bomReset">恢复默认</button>
+              </div>
+              <p id="bomShown" role="status"></p>
+              <div id="bomList"></div>
+            </div>
+          </div>
+        </section>
         <section class="panel">
           <div class="bar">
             <h2 data-icon="ai">AI 后端</h2>

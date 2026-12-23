@@ -303,8 +303,11 @@ class StationTest(unittest.TestCase):
             "/common.js",
             "/front.js",
             "/replay.js",
+            "/materials.js",
+            "/bom.json",
         ):
             self.assertEqual(self.request(path)[0], 200)
+        self.assertEqual(self.request("/bom.json", port=self.port)[0], 404)
         self.assertEqual(self.request("/../app.py")[0], 404)
         self.assertEqual(self.request("/", port=self.port)[0], 404)
         self.assertEqual(self.request("/health")[1]["service"], "station")

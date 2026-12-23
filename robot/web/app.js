@@ -19,6 +19,7 @@ import { drawFront } from './front.js';
 import { icon } from './icons.js';
 import { setupChat } from './chat.js';
 import { setupInspect } from './inspect.js';
+import { setupMaterials } from './materials.js';
 
 let cfg,
   state,
@@ -811,6 +812,7 @@ async function setup() {
   renderEditor();
 }
 $('estop').onclick = emergency;
+setupMaterials();
 for (const item of document.querySelectorAll('[data-emergency]')) item.onclick = emergency;
 window.addEventListener('hashchange', navigate);
 const resize = new ResizeObserver(() => paint());

@@ -1,6 +1,7 @@
 """Mother station. Serves the UI, brokers motion calls and isolates AI and vision."""
 
 import argparse
+import csv
 import threading
 from contextlib import nullcontext
 from http.client import HTTPException
@@ -15,14 +16,18 @@ from .mapping import archive
 from .mission import DEFAULT_SPEED
 from .navigation import decode_scan
 from .signal_quality import Analyzer
-from .transport import Remote, Unavailable, client_id, port
+from .transport import Remote, Unavailable, client_id, encode, port
 from .vision import observe
 
 WEB = files("robot").joinpath("web")
+MATERIALS = files("robot").joinpath("data").joinpath("bom.csv")
 
 
 def assets():
-    files = {}
+    # Only the published catalogue is served. The operator's inventory stays in the browser.
+    with MATERIALS.open("r", encoding="utf-8-sig", newline="") as stream:
+        materials = list(csv.DictReader(stream))
+    files = {"/bom.json": (encode(materials), "application/json; charset=utf-8")}
     for path in WEB.iterdir():
         mime = {
             ".html": "text/html",

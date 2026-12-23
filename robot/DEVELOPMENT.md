@@ -14,12 +14,13 @@
 | `lidar.py`、`vision.py`、`signal_quality.py` | 只读激光桥、PiLens 单帧、离线信号分类 | 对外部数据限长、验时、验形状。缺失值不填成自由空间。 |
 | `history.py`、`web/replay.js` | 任务库、文件回放、轨迹 CSV | 新格式需保留旧轨迹兼容性，同步更新导入校验。 |
 | `web/app.js`、`web/chat.js`、`web/inspect.js` | 驾驶与编排、对话、传感器与历史界面 | 展示模型文字时使用文本节点，保持急停可用。 |
+| `data/bom.csv`、`web/materials.js` | 单车材料目录、阶段预算、库存抵扣与 CSV 导出 | 保持编号唯一稳定。随套行只作核对，选配默认关闭。改动后同步[材料文档](BOM.md)、表格与预算测试。 |
 | `web/map.js`、`web/front.js` | 地图与激光画布、场地投影 | 前视图是几何渲染，不代表摄像头或真实测深结果。 |
 | `__main__.py`、`core.py` | 独立的直线模拟器和轮速接口示例 | 此入口与 Web 车端分开，用于学习超时和锁存测试。 |
 
 ## 请求约定
 
-默认母机为 `http://127.0.0.1:8790`，独立车端为 `http://127.0.0.1:8791`。两端的 `GET /health` 分别返回 `service=station` 和 `service=rover`，同时包含 `simulation=true`。仅母机提供静态文件。其余请求均为 UTF-8 JSON 对象，使用 POST、`Content-Type: application/json` 和 `X-PiLens: 1`，请求体上限 128 KiB。每个标签页生成独立的 `client`，由 8 到 64 个英数字、下划线或连字符组成。只读示例可在启动后直接执行。
+默认母机为 `http://127.0.0.1:8790`，独立车端为 `http://127.0.0.1:8791`。两端的 `GET /health` 分别返回 `service=station` 和 `service=rover`，同时包含 `simulation=true`。仅母机提供静态文件，其中 `GET /bom.json` 返回只读材料目录，字段与 [CSV](data/bom.csv) 的列名相同，值均为字符串。库存与选配仅保存在浏览器的 `pilens.materials.v1` 中，车端不接收这些数据。其余请求均为 UTF-8 JSON 对象，使用 POST、`Content-Type: application/json` 和 `X-PiLens: 1`，请求体上限 128 KiB。每个标签页生成独立的 `client`，由 8 到 64 个英数字、下划线或连字符组成。只读示例可在启动后直接执行。
 
 ```bash
 curl -fsS http://127.0.0.1:8790/health

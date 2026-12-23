@@ -1,5 +1,6 @@
 """Optional, isolated browser acceptance suite. No API key or real hardware required."""
 
+import csv
 import json
 import os
 import shutil
@@ -122,6 +123,61 @@ def exercise_stale_requests(page, origin):
     finally:
         page.unroute(pattern, hold_start)
     print("PASS: confirmed route invalidation across tabs and delayed start after pagehide")
+
+
+def exercise_materials(page):
+    find = page.locator
+    page.click("nav a[href='#extensions']")
+    page.click("#bomToggle")
+    expect(find("#bomCost")).to_have_text("¥4,092 – ¥10,190")
+    expect(find("#bomCount")).to_have_text("32 / 36")
+    site = find("[data-material='A01']")
+    expect(site).to_contain_text("场地另行询价")
+    site.locator("select").select_option("0")
+    expect(site).to_contain_text("另核场地")
+    expect(find("#bomCount")).to_have_text("33 / 36")
+    expect(find("#bomCost")).to_have_text("¥4,092 – ¥10,190")
+    site.locator("select").select_option("1")
+    expect(find("[data-material='L02'] select")).to_have_count(0)
+    find("#bomPhase").select_option("0")
+    expect(find("#bomCost")).to_have_text("¥0")
+    find("#bomPhase").select_option("1")
+    expect(find("#bomCost")).to_have_text("¥845 – ¥1,580")
+    find("#bomPhase").select_option("2")
+    expect(find("#bomCost")).to_have_text("¥1,470 – ¥2,960")
+    find("[data-material='L05'] select").select_option("1")
+    find("[data-material='X01'] input").check()
+    expect(find("#bomCost")).to_have_text("¥1,490 – ¥3,015")
+    find("#bomSearch").fill("L05")
+    find("#bomMissing").check()
+    expect(find("#bomList article:visible")).to_have_count(1)
+    expect(find("#bomCost")).to_have_text("¥1,490 – ¥3,015")
+    with page.expect_download() as export:
+        page.click("#bomCSV")
+    with export.value.path().open(encoding="utf-8-sig", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) == 1
+    assert [rows[0][k] for k in ("编号", "当前已有", "待购数量", "小计下限", "小计上限")] == [
+        "L05",
+        "1",
+        "1",
+        "15",
+        "45",
+    ]
+    find("#bomSearch").fill("L02")
+    expect(find("#bomCSV")).to_be_disabled()
+    page.reload()
+    page.click("#bomToggle")
+    expect(find("[data-material='L05'] select")).to_have_value("1")
+    expect(find("[data-material='X01'] input")).to_be_checked()
+    expect(find("#bomCost")).to_have_text("¥4,112 – ¥10,245")
+    page.click("#bomReset")
+    page.click("#confirmYes")
+    expect(find("#bomCost")).to_have_text("¥4,092 – ¥10,190")
+    find("#bomMissing").check()
+    expect(find("#bomList article:visible")).to_have_count(32)
+    find("#bomMissing").uncheck()
+    print("PASS: phased budgets, inventory, options, filtered CSV, persistence and reset")
 
 
 def exercise(page, origin, lens, scan_path):
@@ -329,6 +385,7 @@ def exercise(page, origin, lens, scan_path):
     expect(find("#clearBoxes")).to_be_visible()
     click("#clearBoxes")
     expect(find("#clearBoxes")).not_to_be_visible()
+    exercise_materials(page)
     for width, height in [
         (320, 700),
         (390, 844),

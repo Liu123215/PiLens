@@ -1986,3 +1986,164 @@ dialog h2 {
   font-variant-numeric: tabular-nums;
   font-size: 12px;
 }
+
+/* Materials and cost planning in Extensions. */
+.bom-summary {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 1fr 0.7fr;
+  padding: 17px 21px;
+  gap: 20px;
+  background: #eff7f5;
+  border-radius: 12px;
+  margin: 15px 0 12px;
+}
+.bom-summary > * {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #486860;
+}
+.bom-summary small {
+  color: inherit;
+}
+.bom-summary strong {
+  font-size: 21px;
+  color: var(--dark);
+  font-variant-numeric: tabular-nums;
+}
+.bom-summary select {
+  width: 100%;
+  color: var(--ink);
+  max-width: 270px;
+}
+.bom-tools,
+.bom-inputs,
+#materials :is(.bom-tools, .bom-inputs) label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+#materials input[type='checkbox'] {
+  margin: 0;
+  accent-color: var(--teal);
+  width: 17px;
+  height: 17px;
+}
+#materials :is(.bom-tools, .bom-inputs) label {
+  cursor: pointer;
+  gap: 6px;
+}
+.bom-tools {
+  gap: 18px;
+  margin: 18px 0 10px;
+}
+.bom-tools input[type='search'] {
+  flex: 1;
+  border: 1px solid #dbe3e4;
+  padding: 8px 13px;
+  border-radius: 9px;
+  min-width: 165px;
+  min-height: 38px;
+}
+#bomList h3 {
+  background: #f2f6f7;
+  color: #425c63;
+  font-size: 13px;
+  padding: 9px 13px;
+  border-radius: 7px;
+  margin: 18px 0 0;
+}
+.bom-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(190px, 22%);
+  gap: 14px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 16px 12px;
+}
+.bom-item strong small {
+  display: inline-block;
+  color: var(--teal);
+  font: 600 13px monospace;
+  min-width: 38px;
+}
+.bom-item p {
+  margin: 4px 0 1px;
+  color: #40565c;
+}
+.bom-item small {
+  line-height: 1.55;
+}
+.bom-inputs {
+  gap: 18px;
+}
+.bom-inputs select {
+  min-width: 55px;
+  padding: 4px 6px;
+}
+.bom-subtotal {
+  display: grid;
+  text-align: right;
+  gap: 5px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.bom-subtotal strong {
+  color: var(--dark);
+}
+@media (max-width: 940px) {
+  .bom-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .bom-item > :first-child {
+    grid-column: 1/-1;
+  }
+  .bom-summary {
+    grid-template-columns: 1.5fr 1fr;
+  }
+  .bom-summary label {
+    grid-column: 1/-1;
+  }
+  .bom-summary select {
+    max-width: none;
+  }
+}
+@media (max-width: 620px) {
+  .bom-tools {
+    gap: 12px;
+  }
+  .bom-tools input[type='search'] {
+    flex-basis: 100%;
+  }
+  .bom-item {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 4px;
+    gap: 10px;
+  }
+  .bom-inputs {
+    justify-content: space-between;
+  }
+  .bom-subtotal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .bom-summary {
+    padding: 13px;
+    gap: 13px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .bom-summary strong {
+    font-size: 16px;
+  }
+  .bom-summary small {
+    font-size: 11px;
+  }
+}
