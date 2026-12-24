@@ -4,6 +4,8 @@
 
 Turn a Raspberry Pi and a camera into a local object detection console. Watch a live feed, identify objects with YOLO, save a JPEG or export a CSV of appearances. The interface is in Chinese. The [bilingual control guide](https://github.com/Liu123215/PiLens/wiki) maps each button to its action.
 
+**Start here:** [Run on a Raspberry Pi](#run-on-a-raspberry-pi), or choose **Code → Download ZIP** and open `index.html` from the extracted folder to try the fixed-data preview without a camera or model.
+
 **Robot car simulator** · [PiLens Rover](robot/README.md) adds a Chinese driving console with a separate vehicle host, AI mission proposals, virtual LiDAR, grid mapping and replay. Run `python3 -m robot.station --open` with Python 3.10+. It needs no camera, separate chat model, or motor hardware. [Reproducible study and results (Chinese)](robot/RESEARCH.md) · [Equipment list and budget (Chinese)](robot/BOM.md)
 
 **No Pi handy?** Download the repository and open [index.html](index.html) directly from disk. Move the confidence slider from **45% to 65%**. The phone disappears because its simulated score is 62%. The keyboard and cup remain. This preview uses fixed demo data and needs no camera or model.
