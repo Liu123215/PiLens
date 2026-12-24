@@ -10,6 +10,21 @@ Turn a Raspberry Pi and a camera into a local object detection console. Watch a 
 - **Fixed-data preview:** Choose **Code → Download ZIP**, extract it, and open [index.html](index.html) from disk. No Pi, camera or model is needed. Move the confidence slider from **45% to 65%**: the phone disappears because its simulated score is 62%; the keyboard and cup remain.
 - **Rover simulator:** [PiLens Rover](robot/README.md) provides a Chinese driving console, separate vehicle host, AI mission proposals, virtual LiDAR, grid mapping and replay. With Python 3.10+, run `python3 -m robot.station --open`; no camera, separate chat model or motor hardware is needed. [Study and results (Chinese)](robot/RESEARCH.md) · [Equipment and budget (Chinese)](robot/BOM.md).
 
+## Tested environment
+
+| Item | Recorded configuration |
+| --- | --- |
+| Hardware and camera | Raspberry Pi 5, CSI OV5647 |
+| Image and detection | 640 × 480 JPEG; YOLO26n, inference size 320 |
+| Software and optional assistant | Python 3.13; llama.cpp + Qwen3.5-2B |
+| OS version and other combinations | Not recorded |
+
+The hardware test below is a functional smoke test, not an accuracy evaluation or a clean-system installation test. FPS and latency have not been recorded; other configurations need validation.
+
+## Security and data
+
+PiLens has no login authentication. Keep it listening on localhost; use the SSH tunnel below for remote access. Camera frames travel between the Pi and the connected browser; saved frames and exported CSVs are downloaded by the browser. When the assistant is enabled, text is sent to the configured model service, so check where that service is deployed.
+
 ## What runs where
 
 ```mermaid
@@ -43,6 +58,19 @@ bash start.sh
 
 Open <http://127.0.0.1:8766/> on the Pi. **Opening the live page activates the camera** and enables continuous detection. The first detection loads the model. Click **停止摄像头** to release the camera and press `Ctrl+C` in the server terminal to quit.
 
+### Startup check and quick troubleshooting
+
+After startup, the page should show the camera feed. Continuous detection is enabled by default; detected objects show boxes and confidence scores. The first detection loads the model.
+
+| Symptom | Check first |
+| --- | --- |
+| Camera not found | Close other camera apps. For CSI, run `rpicam-hello --list-cameras`; for USB, check the `PI_USB` index. |
+| Weights download fails | Check the network and installer output, then retry the download. |
+| Port 8766 is in use | Check services and terminal logs on the Pi; stop the other service using that port and retry. |
+| SSH tunnel is unreachable | Check the username, host, active tunnel and port 8766 on both ends, then open the local address. |
+
+See the [Wiki troubleshooting guide](https://github.com/Liu123215/PiLens/wiki/Troubleshooting) for more steps.
+
 ### Connect from another computer
 
 For a headless Pi, use `PI_HEADLESS=1 bash start.sh` as the launch command. On the client computer, replace `USER` and `PI_HOST` with the Pi’s SSH username and hostname or IP, then keep this tunnel running.
@@ -57,10 +85,10 @@ Open <http://127.0.0.1:8766/> on the client. PiLens has no user login. Keep it b
 
 | Goal | Control | What to expect |
 | --- | --- | --- |
-| Inspect one frame | Turn off **连续检测**, click **识别一次** | A fresh detection with labels and scores. Adjust **置信度阈值** from 10% to 95%. |
-| Save what you see | **保存画面** | A JPEG of the canvas with any visible boxes. Turn detection off and wait one frame for a clean image. |
-| Count appearances | **记录目标出现** → **导出 CSV** | A row when a class count rises. An object can be counted again after disappearing. Export before refreshing. |
-| Check the Pi | **设备状态** | CPU temperature when available, free memory and disk space. |
+| Inspect one frame | Turn off **连续检测** (continuous detection), click **识别一次** (detect once) | A fresh detection with labels and scores. Adjust **置信度阈值** (confidence threshold) from 10% to 95%. |
+| Save what you see | **保存画面** (save frame) | A JPEG of the canvas with any visible boxes. Turn detection off and wait one frame for a clean image. |
+| Count appearances | **记录目标出现** (record appearances) → **导出 CSV** (export CSV) | A row when a class count rises. An object can be counted again after disappearing. Export before refreshing. |
+| Check the Pi | **设备状态** (device status) | CPU temperature when available, free memory and disk space. |
 
 The browser keeps the latest **500 events**. Each row contains `time_utc,label,count`. See [how a count of 1 → 3 → 0 → 1 is recorded](https://github.com/Liu123215/PiLens/wiki/Reference).
 
@@ -83,6 +111,10 @@ TEST_AGENT=1 .venv/bin/python tests/smoke.py
 
 The [smoke tests](tests/smoke.py) temporarily activate the camera without saving images. They cover capture, reopening, concurrent requests, input validation and cross-origin rejection.
 
-**Previously tested setup** — Raspberry Pi 5, CSI OV5647, 640 × 480 JPEG, Python 3.13, YOLO26n at 320 and Qwen3.5-2B via llama.cpp. The tests do not measure accuracy or verify installation on a clean OS.
+See [Tested environment](#tested-environment) for the recorded configuration and scope.
 
-Model weights and captured images are excluded from the repository. Review the applicable Ultralytics terms before deployment or redistribution.
+## Licensing and third-party components
+
+The repository excludes model weights and captured images. No project LICENSE file was found at the repository root; ask the maintainer about authorization before using or redistributing the project code.
+
+Model weights and dependencies have their own terms. Before deployment or redistribution, review [Ultralytics licensing](https://www.ultralytics.com/license), the [Qwen3.5-2B model card](https://huggingface.co/Qwen/Qwen3.5-2B), and the [llama.cpp license](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE). For other dependencies, see the [installer](install.sh) and each project's license.
