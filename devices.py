@@ -213,7 +213,7 @@ def route(q):
     t=unicodedata.normalize('NFKC',q).lower().strip()
     t=re.sub(r'\s+',' ',t)
     # Limit phonetic corrections to explicit speed targets. The UI shows the raw transcript.
-    t=re.sub(r'(?:分扇|峰扇|风善|丰扇)(?=\s*(?:调到|掉到|设为|设置为)\s*(?:百分之|[0-9]+%))','风扇',t)
+    t=re.sub(r'(?:[分风峰丰][扇删善衫])(?=\s*(?:调到|掉到|设为|设置为)\s*(?:百分之|[0-9]+\s*%))','风扇',t)
     if re.search(r'(?<!识)别(?!的)|不要|不用|禁止|取消|不想|先不|不许|不要|不需要|不必|不调|不重启|不关机|don.t|do not|never|cancel',t):return 'cancel'
     if re.search(r'风扇|风速|散热扇|\bfan\b|pwm|转速',t):
         if re.search(r'怎么回事|故障|不转|失灵|没反应|不能|坏了|异常|排查|调不了|太吵|不工作|权限|噪音|有问题',t):return 'diagnose'

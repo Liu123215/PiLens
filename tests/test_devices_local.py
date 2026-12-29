@@ -18,6 +18,8 @@ class Integration(unittest.TestCase):
         return w.api({'op':'chat','q':q},'test')
     def test_relative(self):
         self.assertEqual(d.route('把分扇掉到75%。'),'fan_75')
+        self.assertEqual(d.route('把分删掉到75%。'),'fan_75')
+        self.assertEqual(d.route('不要把分删掉到75%。'),'cancel')
         self.assertIsNone(d.route('把分扇掉到地上'))
         with patch.object(d,'fan',return_value=dict(controllable=True,percent=75)):
             self.assertEqual(self.ask('帮我把风扇调快一点')['action'],'fan_85')
