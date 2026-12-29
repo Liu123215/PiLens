@@ -1,6 +1,16 @@
 # PiLens
 
-**Local management** · [Gemma and Pi Workbench setup](LOCAL-GEMMA.md) · Open `/manage` to check devices, diagnose faults or confirm fan speed changes. Optional services and models require separate setup.
+## Full installation on Raspberry Pi OS 64-bit Desktop (Trixie)
+
+Run as your desktop user with at least 20 GiB free. Review the scripts and [Gemma terms](https://ai.google.dev/gemma/terms) first. The installer includes Pi Workbench, offline speech, Gemma 4 E4B, YOLO and restricted sudo helpers for fan, cache, package and power operations.
+
+```bash
+sudo apt-get update && sudo apt-get install -y git && cd "$HOME" && git clone --depth 1 --branch main https://github.com/Liu123215/PiLens.git PiLens && bash "$HOME/PiLens/install.sh" --full
+```
+
+Resume with `bash ~/PiLens/install.sh --full`. Verify with `bash ~/PiLens/install.sh --check`. Open the desktop manager or run `~/pilens-pair` and visit http://127.0.0.1:8766/manage . [Chinese instructions](README.zh-CN.md).
+
+**Local management** · [Gemma and Pi Workbench setup](LOCAL-GEMMA.md) · Open `/manage` to check devices, diagnose faults or confirm fan speed changes. Use the full installer below for models and services.
 
 **English** · [简体中文](README.zh-CN.md)　|　[Wiki](https://github.com/Liu123215/PiLens/wiki) · [Setup](https://github.com/Liu123215/PiLens/wiki/Getting-started) · [Configuration](https://github.com/Liu123215/PiLens/wiki/Configuration) · [Troubleshooting](https://github.com/Liu123215/PiLens/wiki/Troubleshooting) · [API & tests](https://github.com/Liu123215/PiLens/wiki/Reference)
 

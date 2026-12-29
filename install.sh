@@ -1,6 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+case "${1:-}" in
+  --full) shift; exec bash install-full.sh "$@" ;;
+  --check) exec bash install-full.sh --check ;;
+  "") ;;
+  *) echo 'Usage: bash install.sh [--full|--check]'; exit 2 ;;
+esac
 sudo apt-get update
 sudo apt-get install -y python3-venv python3-picamera2 python3-opencv
 python3 -m venv --system-site-packages .venv

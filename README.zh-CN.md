@@ -1,6 +1,20 @@
 # PiLens
 
-**本地管理助手** · [配置 Gemma 和个人工作台](LOCAL-GEMMA.md) · 访问 `/manage`，可对话查设备、排障和确认风扇调速。模型和配套服务需要单独配置。
+## 一键安装完整工作台
+
+推荐 Raspberry Pi 5 8GB、官方 Raspberry Pi OS 64 位桌面版 Trixie，预留至少 20 GiB。用普通桌面账户打开终端，联网执行一次。请先阅读安装脚本和 [Gemma 使用条款](https://ai.google.dev/gemma/terms)，按提示输入 sudo 密码。
+
+```bash
+sudo apt-get update && sudo apt-get install -y git && cd "$HOME" && git clone --depth 1 --branch main https://github.com/Liu123215/PiLens.git PiLens && bash "$HOME/PiLens/install.sh" --full
+```
+
+自动安装 PiLens、[个人工作台](https://github.com/Liu123215/raspberry-pi-workbench)、YOLO26n、Gemma 4 E4B、SenseVoice、朗读和隔离 Python。为当前用户配置风扇、缓存、系统更新和电源操作的受限 sudo 助手。用户登录后自动启动服务，管理页只监听本机。只需基础视觉功能时保留原命令 `bash install.sh`。
+
+- 双击桌面「PiLens 管理助手」，或运行 `~/pilens-pair` 并在 http://127.0.0.1:8766/manage 输入一次性配对码。试问「设备权限」「风扇现在多少转」。参阅 [中文指南](guide.html)。
+- 中断后运行 `cd ~/PiLens && bash install.sh --full`。已有配置会保留，冲突时先核对提示。模型支持断点续传与 SHA-256 校验。可用 HF_ENDPOINT 指定可信镜像，软件包使用当前系统源。完成后日常推理可离线。
+- 自检运行 `cd ~/PiLens && bash install.sh --check`。安装前接好摄像头。SSH、Connect 账户绑定与个人备份恢复需单独处理。
+
+**本地管理助手** · [配置 Gemma 和个人工作台](LOCAL-GEMMA.md) · 访问 `/manage`，可对话查设备、排障和确认风扇调速。完整安装会配置模型和配套服务。
 
 [English](README.md) · **简体中文**　|　[Wiki 首页](https://github.com/Liu123215/PiLens/wiki) · [快速上手](https://github.com/Liu123215/PiLens/wiki/Getting-started) · [模型配置](https://github.com/Liu123215/PiLens/wiki/Configuration) · [故障排查](https://github.com/Liu123215/PiLens/wiki/Troubleshooting) · [接口与测试](https://github.com/Liu123215/PiLens/wiki/Reference)
 
