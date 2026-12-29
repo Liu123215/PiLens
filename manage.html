@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PiLens · 管理助手</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1317;color:#e9f2f1;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;--g:#79edbc;--l:#28363e;--dim:#a0b5bc}
+main{max-width:1270px;margin:auto;padding:0 30px 40px}header,.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{padding:26px 0 21px;border-bottom:1px solid var(--l);margin-bottom:24px}
+a{color:var(--g);text-decoration:none}h1,h2,h3,p{margin:0}h1{font-size:24px}h2{font-size:20px}h3{font-size:16px}
+.logo{width:29px;height:29px;border-radius:50%;border:6px solid var(--g);outline:2px solid #407869;outline-offset:3px;margin:5px 10px 5px 4px;box-shadow:inset 0 0 0 5px #101d20;background:#fff}
+small,.muted{color:var(--dim);font-size:13px}.push{margin-left:auto}button,.btn,input,textarea{color:inherit;font:inherit;border:1px solid #344751;border-radius:11px;padding:9px 14px;background:#1c2a31}button,.btn{cursor:pointer;font-size:14px;font-weight:550}
+button:hover,.btn:hover,button.on{border-color:var(--g);color:var(--g)}button:disabled{cursor:wait;opacity:.55}.primary,button.primary:hover{background:var(--g);border-color:var(--g);color:#0c2f28;font-weight:700}
+input,textarea{background:#0b1217;outline:0;width:100%;resize:vertical}input:focus,textarea:focus{border-color:var(--g)}.card{background:#141e24;border:1px solid var(--l);border-radius:18px;padding:22px;min-width:0}
+.pair{max-width:545px;margin:8vh auto;padding:36px;display:grid;gap:20px}.pair input{font:24px monospace;letter-spacing:5px;text-align:center}.pair p{font-size:14px;color:#c1d1d8}.chip{background:#15362e;color:var(--g);font-size:12px;border-radius:7px;padding:4px 10px;display:inline-block}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.cards .card{padding:15px 18px}.value{font-size:23px;font-weight:650;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.bar{height:4px;background:#25363b;border-radius:20px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:18px;align-items:start}
+nav{margin:22px 0 15px}nav button{background:transparent;border:1px solid transparent;color:#a4b9c1}nav button.on{background:#19332f;border-color:#31564b}aside{display:grid;gap:12px}aside button{text-align:left}
+.pane{display:grid;gap:15px}.scroll{max-height:46vh;min-height:220px;overflow:auto;padding:12px 6px 12px 0;display:flex;flex-direction:column;align-items:start;gap:14px}.bubble,pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:96%;margin:0;padding:13px 16px;background:#202e36;border-radius:13px}
+.mine{align-self:end;background:#21463e;color:#e0fff2}.bubble small{display:block;margin-bottom:4px;color:var(--g)}.bubble button{display:block;padding:3px 8px;margin-top:10px;font-size:12px}pre,#code{font:14px/1.65 ui-monospace,Consolas,monospace;background:#0c141a;max-width:100%}#code{min-height:240px}
+.item{padding:13px 0;border-top:1px solid var(--l);white-space:pre-wrap;overflow-wrap:anywhere}.item button{float:right;font-size:12px;padding:4px 9px}.item small{display:block}
+#preview{max-width:100%;max-height:300px;margin:auto;display:block;border-radius:12px}#error{color:#ffd093;white-space:pre-wrap;position:sticky;bottom:8px;background:#35291f;border-radius:10px;padding:12px;margin-top:12px}#error:empty{display:none}
+[hidden]{display:none!important}.accent{color:var(--g)}.notice{padding:16px;border-radius:12px;background:#28352e;border:1px solid #50755e;display:grid;gap:12px}
+@media(max-width:850px){main{padding:0 14px 28px}.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr;gap:8px}.card{padding:16px}nav{gap:3px}nav button{padding:8px}header{padding:16px 0}h1{font-size:20px}.pair{margin:4vh auto}.value{font-size:19px}}
+#fanbox{padding:15px;background:#0f191f;border-radius:12px;border:1px solid #32454c;display:grid;gap:9px}#rpm{font-size:23px;font-weight:650;font-variant-numeric:tabular-nums}#fanRange{padding:0;accent-color:var(--g)}#fanbox button{font-size:13px;padding:7px 10px}.shortcuts{display:flex;flex-wrap:wrap;gap:7px}.shortcuts button{font-size:13px;padding:6px 10px}details summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:10px}#actions,#systemActions{gap:7px}.danger{color:#ffba9d}#liveFan{font-size:13px;padding:7px 11px;background:#152b29;border-radius:8px;color:var(--g)}
+</style>
+<main>
+<header><span class="logo"></span><h1>PiLens <span class="muted"> / 管理助手</span></h1><a class="push" href="/">视觉工作台</a><a href="/guide">使用指南</a><button id="lock" hidden>锁定</button></header>
+<form id="pair" class="card pair"><div><span class="chip">本机连接 · SSH 配对</span></div><h2>连接你的树莓派</h2>
+<p>在树莓派桌面打开「PiLens 管理助手」，或在 Windows 运行 PiLens-Manage.cmd。把显示的 10 位配对码填在下方。</p>
+<input id="pin" aria-label="配对码" type="password" autocomplete="off" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="10 位配对码">
+<button class="primary">进入管理工作台</button><small>也可在树莓派终端运行 ~/pilens-pair。配对码仅限一次，5 分钟有效。请勿输入 SSH 密码。</small></form>
+<div id="desk" hidden>
+<div id="cards" class="cards"></div>
+<nav id="nav"><button data-id="chat" class="on">管理对话</button><button data-id="vision">图片理解</button><button data-id="lab">编程测试</button><button data-id="memory">本地记忆</button><button data-id="logs">维护记录</button></nav>
+<div class="grid">
+<section class="card">
+<div class="pane" id="chat"><div class="row"><h2>Gemma 4 E4B</h2><span class="chip">本地推理</span><button id="clear" class="push">清空对话</button></div>
+<div class="row"><span id="liveFan">正在读取风扇…</span><div class="shortcuts" id="shortcuts"></div></div>
+<div class="scroll" id="msgs" aria-live="polite"></div>
+<div class="notice" id="proposal" hidden><strong id="proposed"></strong><small id="consequence"></small><input id="phrase" autocomplete="off" aria-label="高风险操作确认" hidden><div class="row"><button id="confirm" class="primary">确认执行</button><button id="cancel">取消</button></div></div>
+<form id="ask" class="pane"><textarea rows="3" id="question" maxlength="1200" placeholder="试试「把风扇调到 70%」或「帮我排查故障」" required></textarea>
+<div class="row"><button type="button" id="mic">语音输入</button><button type="button" id="read">朗读回复</button><button class="primary push" id="send">发送</button></div></form>
+<small>语音最长 15 秒，识别后可编辑。短期对话随刷新清空，重要内容可手动保存到记忆。</small></div>
+<div class="pane" id="vision" hidden><h2>看图与读字</h2><small>只用自己的静物图片。文件在浏览器中缩小，发送到树莓派本地分析，不保存原图。</small>
+<div class="row"><label class="btn">选择图片<input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden></label><button id="snap">从树莓派取一帧</button></div>
+<img id="preview" hidden alt="待分析的本地图片"><textarea rows="2" id="vq" placeholder="描述物品并读出清晰的文字"></textarea>
+<div class="row"><button class="primary" id="analyze">分析图片</button><button id="drop">移除图片</button></div><div id="answer" class="bubble">选择图片后再点击分析。第一次看图可能需要一分钟以上。</div></div>
+<div class="pane" id="lab" hidden><h2>Python 编程与修复</h2>
+<small>生成后先审阅，再运行。只支持短小的标准库程序，不能访问网络、个人目录或摄像头。临时文件在运行结束后丢弃。</small>
+<textarea id="task" rows="2" placeholder="编写加法函数，加入断言并打印结果"></textarea>
+<div class="row"><button id="gen">生成代码</button><button id="fix">根据报错修复</button><button id="savepy">下载 .py</button></div>
+<textarea id="code" rows="11" spellcheck="false" maxlength="6000" aria-label="Python 代码">def add(a, b):
+    return a + b
+
+assert add(3, 4) == 7
+print(add(3, 4))</textarea>
+<div class="row"><button id="run" class="primary">隔离运行</button><small>最长 10 秒 · 192 MiB</small></div><pre id="result">尚未运行</pre></div>
+<div class="pane" id="memory" hidden><h2>本地记忆</h2><small>保存设备信息、偏好或成功经验。回答时参考最近 60 条中的相关笔记。请勿保存密码或密钥。</small><textarea rows="3" id="note" maxlength="500" placeholder="例如，项目使用 OV5647 摄像头"></textarea><button class="primary" id="save">保存记忆</button><div id="notes"></div></div>
+<div class="pane" id="logs" hidden><h2>维护记录</h2><small>按本机时间显示最近 60 项。记录操作类型和结果，不记录对话、图片、语音或代码正文。</small><div id="log"></div></div>
+</section>
+<aside class="card"><div class="row"><h3>个人工作台</h3><small class="push" id="linkstate"></small></div>
+<div id="fanbox"><small id="mode">风扇</small><strong id="rpm">— RPM</strong><small id="fanNote"></small>
+<label for="fanRange">手动目标　<output class="accent" id="pct">75%</output></label><input id="fanRange" type="range" min="30" max="100" value="75">
+<div class="row"><button class="primary" id="setFan">应用速度</button><button id="autoFan">恢复自动</button></div></div>
+<h3>快捷维护</h3><div id="actions" class="pane"></div><details><summary>系统更新与电源</summary><div id="systemActions" class="pane"></div></details><small>只读查询立即返回。更改需要确认，电源及安装操作还需输入确认文字。</small><h3>设备信息</h3><div class="muted" id="info" style="white-space:pre-line"></div><button id="refresh">刷新状态</button></aside></div></div>
+<div id="error" role="alert"></div></main>
+<script>
+const $=id=>document.getElementById(id), node=(tag,text,cls)=>{const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el}
+let key=sessionStorage.getItem('pilens')||'',historyList=[],last='',ticket='',pic='',audio=null,rec=null,failed=false,recording=false
+function error(e){$('error').textContent=e.message||String(e)}
+async function api(op,body={},path='/workbench'){
+ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Pi':'1','X-Pi-Session':key},body:JSON.stringify({op,...body}),signal:AbortSignal.timeout(320000)})
+ const v=await r.json()
+ if(r.status===403&&key){sessionStorage.removeItem('pilens');location.reload()}
+ if(!r.ok||v.error)throw Error(v.error||'请求失败')
+ return v
+}
+async function busy(btn,fn,label='处理中…'){
+ if(btn.disabled)return
+ const old=btn.textContent;btn.disabled=true;btn.textContent=label;$('error').textContent=''
+ try{await fn()}catch(e){error(e)}finally{btn.disabled=false;btn.textContent=old}
+}
+function bind(id,fn){$(id).onclick=()=>busy($(id),fn)}
+function view(name){
+ for(const b of $('nav').children){const on=b.dataset.id===name;b.classList.toggle('on',on);$(b.dataset.id).hidden=!on}
+ if(['logs','memory'].includes(name))dashboard().catch(error)
+}
+for(const b of $('nav').children)b.onclick=()=>view(b.dataset.id)
+function message(text,me=false){
+ const p=node('div','','bubble'+(me?' mine':''));p.append(node('small',me?'你':'PiLens'),document.createTextNode(text))
+ if(!me){last=text;const b=node('button','存为记忆');b.onclick=()=>{$('note').value=text.slice(0,500);view('memory')};p.append(b)}
+ $('msgs').append(p);$('msgs').scrollTop=$('msgs').scrollHeight
+}
+function clearChat(){$('msgs').replaceChildren();historyList=[];message('个人工作台已接入。你可以问“风扇现在多少转”，也可以说“把风扇调到百分之七十”或“帮我排查故障”。我会先请你确认再更改设置。');cancel()}
+$('clear').onclick=clearChat
+let adjusting=false
+function fanState(f){
+ const ok=f.controllable&&!f.error,mode=f.mode==='manual'?'手动 '+f.target_percent+'%':'自动温控'
+ $('linkstate').textContent=f.error?'连接异常':'已连接'
+ $('mode').textContent=ok?mode+' · 实际 PWM '+f.percent+'%':'风扇不可控'
+ $('rpm').textContent=(f.rpm??'—')+' RPM'
+ $('liveFan').textContent=f.error?'工作台暂时不可用':'风扇 · '+$('rpm').textContent+' · '+(ok?mode:'只读')
+ $('fanNote').textContent=f.error||(f.safety_override?'高温保护已接管':ok?'实际转速会随温度和负载变化。':'检查控制权限或风扇接线。')
+ for(const id of ['autoFan','setFan','fanRange'])$(id).disabled=!ok
+ if(!adjusting&&f.target_percent){$('fanRange').value=f.target_percent;$('pct').textContent=f.target_percent+'%'}
+}
+$('fanRange').oninput=()=>{adjusting=true;$('pct').textContent=$('fanRange').value+'%'}
+function getProposal(id,action){return busy($(id),async()=>propose(await api('proposal',{action})))}
+$('setFan').onclick=()=>getProposal('setFan','fan_'+$('fanRange').value)
+$('autoFan').onclick=()=>getProposal('autoFan','fan_auto')
+for(const q of ['风扇转速','设备权限','故障诊断','进程占用','更新进度']){
+ const b=node('button',q);b.onclick=()=>{if(!$('send').disabled){$('question').value=q;$('ask').requestSubmit()}};$('shortcuts').append(b)
+}
+function state(s){
+ fanState(s.fan||{})
+ $('cards').replaceChildren()
+ for(const [k,v,n] of [['CPU 温度',s.temp+' °C',s.temp],['可用内存',s.ram+' GiB',100*s.ram/s.total],['剩余存储',s.disk+' GiB',100*s.disk/s.size],['模型服务',s.ai==='active'?'运行中':s.ai,s.ai==='active'?100:0]]){
+  const div=node('div','','card'),bar=node('div','','bar'),i=node('i','');i.style.width=Math.min(n,100)+'%';bar.append(i);div.append(node('small',k),node('div',v,'value'),bar);$('cards').append(div)
+ }
+ $('info').textContent=['PiLens  ·  '+s.web,'摄像头  ·  '+s.camera,'运行  ·  '+s.uptime+' 分钟','负载  ·  '+s.load,'交换空间已用  ·  '+s.swap+' MiB','版本  ·  '+s.version,'更新于 '+new Date().toLocaleTimeString()].join('\n')
+}
+async function dashboard(){
+ const d=await api('dashboard');state(d.state);$('pair').hidden=true;$('desk').hidden=$('lock').hidden=false
+ $('actions').replaceChildren();$('systemActions').replaceChildren()
+ Object.assign(d.tasks,{restart_wb:'重连工作台',clear_cache:'释放可回收缓存',updates:'检查系统更新',upgrade:'安装系统更新',reboot:'重启树莓派',poweroff:'关闭树莓派'})
+ for(const [id,label] of Object.entries(d.tasks)){const b=node('button',label);b.onclick=()=>busy(b,async()=>propose(await api('proposal',{action:id})));const sys=['updates','upgrade','reboot','poweroff'].includes(id);if(sys&&id!=='updates')b.className='danger';$(sys?'systemActions':'actions').append(b)}
+ for(const [id,rows] of [['notes',d.notes],['log',d.log]]){
+  $(id).replaceChildren();if(!rows.length)$(id).append(node('small','暂无记录'))
+  for(const r of rows){const item=node('div','','item');if(id==='notes'){
+    const b=node('button','移除');b.onclick=()=>busy(b,async()=>{if(confirm('确定移除这条记忆？已有备份会保留原记录。')){await api('forget',{id:r.id});await dashboard()}});item.append(b)}
+    item.append(node('small',new Date(r.at.replace(' ','T')+'Z').toLocaleString()),document.createTextNode(r.body));$(id).append(item)}
+ }
+}
+$('pair').onsubmit=e=>{e.preventDefault();busy(e.submitter,async()=>{const code=$('pin').value;$('pin').value='';key=(await api('pair',{code})).token;sessionStorage.setItem('pilens',key);await dashboard()})}
+bind('lock',async()=>{try{await api('lock')}finally{sessionStorage.removeItem('pilens');location.reload()}})
+bind('refresh',dashboard)
+bind('save',async()=>{await api('remember',{q:$('note').value});$('note').value='';await dashboard()})
+let requiredPhrase=''
+function cancel(notify=true){
+ const old=ticket;ticket='';requiredPhrase='';$('phrase').value='';$('proposal').hidden=true
+ if(notify&&old)api('cancel',{ticket:old}).catch(error)
+}
+$('cancel').onclick=()=>cancel()
+function propose(r){
+ view('chat');ticket=r.ticket;$('proposed').textContent=r.text;requiredPhrase=r.phrase||''
+ $('phrase').hidden=!requiredPhrase;$('phrase').value='';$('phrase').placeholder='请输入 '+requiredPhrase
+ $('consequence').textContent=r.hint+' 确认有效期 2 分钟。'+(requiredPhrase?'请输入「'+requiredPhrase+'」确认。':'')
+ $('proposal').hidden=false;$('proposal').scrollIntoView({block:'nearest'})
+}
+bind('confirm',async()=>{
+ const t=ticket,phrase=$('phrase').value.trim()
+ if(requiredPhrase&&phrase!==requiredPhrase)throw Error('请输入完整的确认文字')
+ if(!t)return
+ const r=await api('confirm',{ticket:t,phrase})
+ if(ticket===t)cancel(false)
+ adjusting=false;message(r.text);historyList.push('工具结果 '+r.text);await dashboard()
+})
+$('ask').onsubmit=e=>{e.preventDefault();const q=$('question').value.trim();if(!q||recording)return
+ busy($('send'),async()=>{cancel();$('question').value='';message(q,true);const r=await api('chat',{q,history:historyList.slice(-4)})
+ if(r.ticket)propose(r);else{
+  message(r.text)
+  if(r.diagnostic){const b=node('button','让 Gemma 分析检查结果');b.onclick=()=>{if(!$('send').disabled){$('question').value='分析诊断：'+q;$('ask').requestSubmit()}};$('msgs').append(b)}
+  for(const opt of r.choices||[]){const b=node('button',opt.label);b.onclick=()=>busy(b,async()=>propose(await api('proposal',{action:opt.action})));$('msgs').append(b)}
+  $('msgs').scrollTop=$('msgs').scrollHeight;historyList.push('用户 '+q,'助手 '+r.text)
+ }},'思考中…')}
+$('question').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('ask').requestSubmit()}}
+bind('read',async()=>{if(audio&&!audio.paused){audio.pause();return}const r=await api('speak',{q:last});audio=new Audio('data:audio/wav;base64,'+r.wav);await audio.play()})
+function b64(a){let s='';for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384));return btoa(s)}
+async function wav(blob){
+ const ctx=new AudioContext();let decoded;try{decoded=await ctx.decodeAudioData(await blob.arrayBuffer())}finally{await ctx.close()}
+ const n=Math.min(240000,Math.ceil(decoded.duration*16000)),offline=new OfflineAudioContext(1,n,16000),src=offline.createBufferSource()
+ src.buffer=decoded;src.connect(offline.destination);src.start();const x=(await offline.startRendering()).getChannelData(0)
+ const a=new Uint8Array(44+n*2),dv=new DataView(a.buffer)
+ function str(i,s){a.set(new TextEncoder().encode(s),i)}
+ str(0,'RIFF');str(8,'WAVEfmt ');str(36,'data')
+ for(const [i,v] of [[4,n*2+36],[16,16],[24,16000],[28,32000],[40,n*2]])dv.setUint32(i,v,true)
+ for(const [i,v] of [[20,1],[22,1],[32,2],[34,16]])dv.setUint16(i,v,true)
+ for(let i=0;i<n;i++)dv.setInt16(44+2*i,Math.max(-1,Math.min(1,x[i]))*32767,true)
+ return b64(a)
+}
+$('mic').onclick=async()=>{
+ if(recording){rec.stop();return}
+ let stream
+ try{
+  $('error').textContent='';$('mic').disabled=true;stream=await navigator.mediaDevices.getUserMedia({audio:true})
+  rec=new MediaRecorder(stream);const chunks=[];rec.ondataavailable=e=>chunks.push(e.data)
+  let timer;rec.onstop=()=>{clearTimeout(timer);recording=false;stream.getTracks().forEach(t=>t.stop());$('mic').textContent='语音输入'
+   busy($('mic'),async()=>{const r=await api('listen',{data:await wav(new Blob(chunks))});if(!r.text)throw Error('没有听清，请重试');$('question').value=r.text;$('question').focus()},'识别中…')}
+  rec.start();recording=true;$('mic').textContent='停止录音';timer=setTimeout(()=>{if(rec.state==='recording')rec.stop()},15000)
+ }catch(e){stream?.getTracks().forEach(t=>t.stop());error('麦克风不可用，请检查浏览器授权或改用键盘。')}finally{$('mic').disabled=false}
+}
+function image(data){pic=data;$('preview').hidden=!pic;$('preview').src=pic?'data:image/jpeg;base64,'+pic:'';$('answer').textContent=pic?'已载入图片，点击分析。':'图片已移除'}
+$('file').onchange=async e=>{try{
+ const f=e.target.files[0];if(!f)return;if(f.size>20000000)throw Error('文件请小于 20 MB')
+ const bmp=await createImageBitmap(f),s=Math.min(1,900/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas')
+ c.width=bmp.width*s;c.height=bmp.height*s;c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close()
+ image(c.toDataURL('image/jpeg',.88).split(',')[1])
+}catch(e){error(e)}finally{$('file').value=''}}
+$('drop').onclick=()=>image('')
+bind('snap',async()=>{if(!confirm('请确认相机未被占用，且镜头只对准自己的静止物品。现在取一帧？'))return
+ try{image((await api('',{detect:false},'/frame')).image)}finally{await api('',{},'/stop')}})
+bind('analyze',async()=>{if(!pic)throw Error('请先选择图片');const current=pic,r=await api('vision',{data:pic,q:$('vq').value});if(pic===current)$('answer').textContent=r.text})
+async function generate(fix){
+ if(fix&&!failed)throw Error('请先运行有问题的代码，得到报错后再修复。')
+ const q=$('task').value.trim()||(fix?'修复程序，保留原本的功能和测试':'')
+ if(!q)throw Error('请先填写编程需求。')
+ const original=$('code').value,r=await api('generate',{q,code:fix?original:'',error:fix?$('result').textContent:''})
+ if(original!==$('code').value&&!confirm('代码已编辑，是否替换为生成结果？'))return
+ $('code').value=r.code;failed=false;$('result').textContent='已生成，审阅后再点击隔离运行。'
+}
+bind('gen',()=>generate(false));bind('fix',()=>generate(true))
+bind('run',async()=>{const r=await api('run',{code:$('code').value});failed=!r.ok;$('result').textContent=r.text})
+bind('savepy',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('code').value],{type:'text/plain'}));a.download='pilens-example.py';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)})
+clearChat();if(key)dashboard().catch(error)
+setInterval(async()=>{if(!key||document.hidden)return;try{state((await api('state')).state)}catch(e){error(e)}},15000)
+</script></html>

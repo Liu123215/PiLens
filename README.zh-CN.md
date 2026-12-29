@@ -1,5 +1,7 @@
 # PiLens
 
+**本地管理助手** · [配置 Gemma 和个人工作台](LOCAL-GEMMA.md) · 访问 `/manage`，可对话查设备、排障和确认风扇调速。模型和配套服务需要单独配置。
+
 [English](README.md) · **简体中文**　|　[Wiki 首页](https://github.com/Liu123215/PiLens/wiki) · [快速上手](https://github.com/Liu123215/PiLens/wiki/Getting-started) · [模型配置](https://github.com/Liu123215/PiLens/wiki/Configuration) · [故障排查](https://github.com/Liu123215/PiLens/wiki/Troubleshooting) · [接口与测试](https://github.com/Liu123215/PiLens/wiki/Reference)
 
 PiLens 把树莓派和摄像头变成一个本地视觉工作台。打开浏览器，就能看实时画面、用 YOLO 识别物品、保存 JPEG 照片，或把物品出现的记录导出为 CSV。界面使用中文，[Wiki 首页](https://github.com/Liu123215/PiLens/wiki) 提供中英文按钮对照。

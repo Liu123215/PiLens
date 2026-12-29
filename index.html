@@ -2,8 +2,8 @@
 <title>PiLens · 本地视觉工作台</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0e1216;color:#eff4f4;font:15px system-ui,"Microsoft YaHei",sans-serif}main{width:min(1200px,94%);margin:auto}header,.row,button,.tag,form{display:flex;align-items:center;gap:10px}header{height:82px;border-bottom:1px solid #30363d;margin-bottom:25px}strong{font-size:23px;letter-spacing:-1px}.logo{width:30px;height:30px;border:3px solid #60e4bc;border-radius:10px;display:grid;place-items:center}.logo:after{content:'';width:10px;height:10px;border:2px solid #60e4bc;border-radius:50%}small,#meta,.muted{color:#a1aeb8;font-size:13px}.push{margin-left:auto}.tag{font:13px monospace;color:#76e7c4;background:#17322d;border-radius:7px;padding:7px 10px}.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(310px,1fr);gap:22px}section{background:#171d23;border:1px solid #303841;border-radius:17px;padding:18px;min-width:0}h2{font-size:17px;margin:0;font-weight:600}button,input{font:inherit;color:inherit}button{cursor:pointer;background:#252e36;border:1px solid #36404a;padding:10px 15px;border-radius:9px;justify-content:center;font-size:14px}button:hover{border-color:#66e6bf}button:disabled{opacity:.55;cursor:wait}.primary{background:#72e6bf;color:#102e26;border:0;font-weight:650}.screen{position:relative;overflow:hidden;border-radius:11px;margin:16px 0;background:#090e12}canvas{display:block;width:100%}#hint{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center;background:#0e141be8;color:#b6c5cf;line-height:1.9;overflow-wrap:anywhere}#hint:empty{display:none}.wrap{flex-wrap:wrap}aside{display:flex;flex-direction:column;gap:16px;min-width:0}.panel{flex:1;display:flex;flex-direction:column}input[type=range]{width:100%;accent-color:#73e7c1;margin:14px 0}label{font-size:14px}.line{border-top:1px solid #2d363e;padding:11px 0}.dot{width:9px;height:9px;border-radius:50%}#list{max-height:165px;overflow:auto}#log{min-height:90px;max-height:215px;overflow:auto;flex:1;margin:12px 0;line-height:1.7;overflow-wrap:anywhere}p{margin:7px 0 12px;font-size:14px;white-space:pre-line}.user{color:#80e7c6;text-align:right}form{border:1px solid #3a4651;background:#10161b;border-radius:11px;padding:6px}form input{flex:1;min-width:0;background:none;border:0;padding:7px;outline-color:#67dcb7}#quick{margin:0 0 12px}#quick button{font-size:12px;padding:7px 10px}#meta{margin:12px 0 0;overflow-wrap:anywhere}footer{font-size:12px;color:#93a5b2;padding:16px 0 30px}.switch{accent-color:#65e4bb;width:17px;height:17px}#count{color:#74e3bd;font:16px monospace}@media(max-width:820px){.grid{grid-template-columns:1fr}header{height:65px;margin-bottom:14px}section{padding:13px}header small{display:none}.grid,aside{gap:12px}button{padding:9px 11px}.tag{font-size:11px}}
-</style>
-<main><header><span class="logo"></span><strong>PiLens</strong><small>本地视觉工作台</small><span class="push tag" id="badge"></span></header>
+#log p{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<main><header><span class="logo"></span><strong>PiLens</strong><small>本地视觉工作台</small><a id="manageLink" class="push" style="color:#69ffbd;font-weight:650;text-decoration:none" href="/manage">管理助手 ↗</a><span class="tag" id="badge"></span></header>
 <div class="grid"><section><div class="row"><h2>摄像头</h2><small id="source">等待连接</small><small class="push" id="fps"></small></div>
 <div class="screen"><canvas width="640" height="480"></canvas><div id="hint">准备画面…</div></div>
 <div class="row wrap"><button class="primary" id="toggle">启动摄像头</button><button id="snap">保存画面</button><button id="once">识别一次</button><label class="row push"><input class="switch" type="checkbox" checked id="auto">连续检测</label></div>
@@ -13,7 +13,7 @@
 <div id="list"></div></section>
 <section class="panel"><div class="row"><h2>视觉助手</h2><small class="push" id="llm"></small></div>
 <div id="log" aria-live="polite"></div><div class="row wrap" id="quick"><button id="ask">画面里有什么？</button><button id="health">设备状态</button></div>
-<form><input id="query" maxlength="500" placeholder="识别物品，再查温度" aria-label="中文指令" required><button class="primary" id="send">发送</button></form></section></aside></div>
+<form><input id="query" maxlength="500" placeholder="中英文提问，或识别物品、查温度" aria-label="中文指令" required><button class="primary" id="send">发送</button></form></section></aside></div>
 <footer id="footer"></footer></main>
 <script>
 const $=id=>document.getElementById(id),demo=location.protocol==='file:',canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
@@ -26,10 +26,10 @@ function log(text,cls=''){
 }
 async function post(action,data={}){
  let result
- try{const response=await fetch('/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Pi':'1'},body:JSON.stringify({threshold:$('threshold').value/100,...data}),signal:AbortSignal.timeout(action==='agent'?165000:20000)})
+ try{const response=await fetch('/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Pi':'1'},body:JSON.stringify({threshold:$('threshold').value/100,...data}),signal:AbortSignal.timeout(action==='agent'?225000:60000)})
   result=await response.json()
  }
- catch(cause){throw Object.assign(new Error('暂时无法连接 PiLens，请检查 Mac 和树莓派的网络连接。'),{offline:true})}
+ catch(cause){throw Object.assign(new Error('暂时无法连接 PiLens，请检查 电脑和树莓派的网络连接。'),{offline:true})}
  if(result.error)throw Error(result.error)
  return result
 }
@@ -116,7 +116,7 @@ async function loop(id,retry=0){
      $('hint').textContent='连接中断，正在重连… '+(retry+1)+'/15'
      setTimeout(()=>loop(id,retry+1),Math.min(5000,1000*(retry+1)))
     }else{
-     state(false);$('hint').textContent='连接未恢复，请检查 Mac 和树莓派网络，然后点击启动摄像头。'
+     state(false);$('hint').textContent='连接未恢复，请检查 电脑和树莓派网络，然后点击启动摄像头。'
     }
     return
    }
@@ -177,6 +177,7 @@ $('footer').textContent=demo?'预览使用示意图。实际摄像头和模型�
 $('llm').textContent=demo?'演示模式':'本地模型'
 $('meta').textContent=demo?'调高阈值到 65%，观察手机检测框的变化。':''
 if(!demo)fetch('/info').then(r=>r.json()).then(d=>{$('llm').textContent=d.backend==='llamacpp'&&d.model==='pi-chat'?'Qwen3.5-2B':d.model;$('meta').textContent='YOLO · '+d.weights})
-log(demo?'试试调节阈值、保存画面或点击下方提问。':'我能调用 YOLO 检测、拍照和查询设备状态。')
-state(true);loop(version)
+log(demo?'试试调节阈值、保存画面或点击下方提问。':'可单次识别、拍照或查询设备状态。Gemma 模式也支持离线问答。')
+if(demo){$('manageLink').hidden=true;state(true);loop(version)}
+else{state(false);$('source').textContent='待机';$('hint').textContent='点击启动摄像头，或选择识别一次'}
 </script></html>

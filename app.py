@@ -1,4 +1,5 @@
 """Local camera console. Only named Python actions are exposed to the model."""
+import workbench
 import base64
 import json
 import os
@@ -128,6 +129,45 @@ TOOLS = {
 }
 
 
+def gemma(query, prompt=None, schema=None):
+    instruction = prompt or (
+        "You are the local PiLens assistant. Reply briefly in the user's language. "
+        "In chat you cannot see images or execute system commands. Never invent device readings."
+    )
+    body = dict(model=MODEL, stream=False, temperature=0 if schema else 0.4,
+                reasoning_effort="none", max_tokens=80 if schema else 320,
+                messages=[dict(role="system", content=instruction), dict(role="user", content=query)])
+    if schema:
+        body["response_format"] = {"type": "json_schema", "json_schema": {"name": "tools", "schema": schema}}
+    req = Request("http://127.0.0.1:8080/v1/chat/completions", json.dumps(body).encode(),
+                  {"Content-Type": "application/json"})
+    with urlopen(req, timeout=210) as response:
+        msg = json.load(response)["choices"][0]["message"]["content"]
+    if not isinstance(msg, str) or not msg.strip():
+        raise ValueError("Gemma did not return text")
+    return msg.strip()
+
+
+def local_actions(query, prompt, schema):
+    # Limit camera use to explicit requests, even if the LLM suggests a tool.
+    if re.search(r"不要|别拍|别打开|别识别|别检测|不用|禁止|取消|不需要|不拍|do not|don't|never", query, re.I):
+        return None
+    allowed = []
+    if re.search(r"识别|检测物品|画面里|桌上有什么|看一下桌|detect|identify|what.*(see|frame|desk)", query, re.I):
+        allowed.append("detect")
+    if re.search(r"温度|内存|磁盘|设备状态|系统状态|temperature|memory|disk|status", query, re.I):
+        allowed.append("status")
+    if re.search(r"拍照|拍一?张|拍个|快照|保存画面|photo|snapshot|take a picture", query, re.I):
+        allowed.append("photo")
+    if not allowed:
+        return None
+    answer = json.loads(gemma(query, prompt, schema))
+    actions = answer.get("actions")
+    if not isinstance(actions, list) or len(actions)>3:
+        raise ValueError("Invalid action list")
+    return [a for a in actions if a in allowed]
+
+
 def agent(query, threshold):
     query = query.strip()
     if re.fullmatch(r"(?i)(你好呀?|您好|嗨|哈喽|早上好|晚上好|hello|hi|hey)[！!。，,.？? ]*", query):
@@ -138,22 +178,27 @@ def agent(query, threshold):
               "required": ["actions"], "additionalProperties": False}
     prompt = "只选择明确需要的工具，按执行顺序输出 JSON 对象，actions 是工具名数组。不支持则返回空数组。工具：" + json.dumps(descriptions, ensure_ascii=False)
     messages = [dict(role="system", content=prompt), dict(role="user", content=query)]
-    if BACKEND == "llamacpp":
-        endpoint = "http://127.0.0.1:8080/v1/chat/completions"
-        body = dict(model=MODEL, stream=False, messages=messages, temperature=0,
-                    max_tokens=96, json_schema=schema)
-    elif BACKEND == "ollama":
-        endpoint = "http://127.0.0.1:11434/api/chat"
-        body = dict(model=MODEL, stream=False, think=False, format=schema, messages=messages,
-                    options=dict(num_ctx=2048, num_predict=96, temperature=0, num_thread=3))
+    if BACKEND == "litert":
+        actions = local_actions(query, prompt, schema)
+        if actions is None:
+            return dict(results=[dict(tool="Gemma", text=gemma(query))])
     else:
-        raise ValueError("请检查 PI_BACKEND 配置")
-    req = Request(endpoint, data=json.dumps(body, ensure_ascii=False).encode(),
-                  headers={"Content-Type": "application/json"})
-    with urlopen(req, timeout=150) as response:
-        payload = json.load(response)
-    msg = payload["choices"][0]["message"] if BACKEND == "llamacpp" else payload["message"]
-    actions = json.loads(msg["content"])["actions"]
+        if BACKEND == "llamacpp":
+            endpoint = "http://127.0.0.1:8080/v1/chat/completions"
+            body = dict(model=MODEL, stream=False, messages=messages, temperature=0,
+                        max_tokens=96, json_schema=schema)
+        elif BACKEND == "ollama":
+            endpoint = "http://127.0.0.1:11434/api/chat"
+            body = dict(model=MODEL, stream=False, think=False, format=schema, messages=messages,
+                        options=dict(num_ctx=2048, num_predict=96, temperature=0, num_thread=3))
+        else:
+            raise ValueError("请检查 PI_BACKEND 配置")
+        req = Request(endpoint, data=json.dumps(body, ensure_ascii=False).encode(),
+                      headers={"Content-Type": "application/json"})
+        with urlopen(req, timeout=150) as response:
+            payload = json.load(response)
+        msg = payload["choices"][0]["message"] if BACKEND == "llamacpp" else payload["message"]
+        actions = json.loads(msg["content"])["actions"]
     if not isinstance(actions, list) or len(actions) > 3 or any(
             not isinstance(a, str) or a not in TOOLS for a in actions):
         raise ValueError("工具选择无效")
@@ -181,10 +226,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "DENY")
+        if getattr(self,"extra_policy",False):
+            self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
         self.end_headers()
         self.wfile.write(content)
 
     def do_GET(self):
+        if self.path == "/guide":
+            return self.reply((ROOT / "guide.html").read_bytes(), mime="text/html; charset=utf-8")
+        if self.path == "/manage":
+            self.extra_policy=True
+            return self.reply((ROOT / "manage.html").read_bytes(), mime="text/html; charset=utf-8")
         if self.path == "/":
             return self.reply((ROOT / "index.html").read_bytes(), mime="text/html; charset=utf-8")
         self.reply(dict(model=MODEL, backend=BACKEND, weights=Path(WEIGHTS).name) if self.path == "/info" else {})
@@ -197,7 +249,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(dict(error="仅允许本机页面操作"), 403)
         try:
             size = int(self.headers.get("Content-Length", 0))
-            if not 0 < size <= 4096:
+            if not 0 < size <= (2200000 if self.path=="/workbench" else 4096):
                 self.close_connection = True
                 raise ValueError("请求长度无效")
             data = json.loads(self.rfile.read(size))
@@ -213,7 +265,14 @@ class Handler(BaseHTTPRequestHandler):
             message = str(exc) if type(exc) is ValueError and str(exc) in ("请求体应为 JSON 对象", "请提供非空文本指令", "请求长度无效", "阈值超出范围") else "请求格式错误"
             return self.reply(dict(error=message), 400)
         try:
-            if self.path == "/frame":
+            if self.path == "/workbench":
+                try:
+                    result=workbench.api(data,self.headers.get("X-Pi-Session",""))
+                except PermissionError as exc:
+                    return self.reply(dict(error=str(exc)),403)
+                except (ValueError, KeyError, TypeError) as exc:
+                    return self.reply(dict(error=str(exc)),400)
+            elif self.path == "/frame":
                 result = frame_data(data.get("detect") is True, threshold)
             elif self.path == "/stop":
                 with lock:

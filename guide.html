@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PiLens 使用指南 · 树莓派 5</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f2;color:#172d31;font:16px/1.85 system-ui,"Microsoft YaHei",sans-serif}main{max-width:940px;margin:auto;padding:28px 20px 60px}header{background:#10282e;color:#f7fffe;border-radius:20px;padding:30px}header small{color:#91e8c5;letter-spacing:2px}h1{font-size:32px;line-height:1.3;margin:12px 0}header a{display:inline-block;padding:7px 15px;background:#8befc6;color:#12362b;text-decoration:none;border-radius:9px;margin:5px 8px 0 0}nav{display:flex;flex-wrap:wrap;gap:5px 20px;padding:18px 6px}a{color:#08634f}section{background:white;border-radius:16px;padding:22px 28px;margin:0 0 16px}h2{font-size:21px;margin:0 0 12px}p{margin:8px 0}li{margin-bottom:6px}ol,ul{padding-left:24px}code,pre{font:14px/1.7 Consolas,monospace;background:#edf4f3;padding:3px 6px;border-radius:5px;overflow-wrap:anywhere;white-space:pre-wrap}pre{padding:14px}strong{color:#07634e}.note{border-left:4px solid #edb568;padding:7px 14px;background:#fff8eb}section small{color:#466167}@media print{section{break-inside:avoid}nav,header a{display:none}header{color:#10282e}}
+</style><main>
+<header><small>PI LENS　/　RASPBERRY PI 5　·　8 GB</small><h1>PiLens 本地助手使用指南</h1>
+<p>相机、Gemma 4 E4B、Python 练习与维护工具都运行在树莓派上。模型推理不需要云端账号。</p>
+<a href="http://127.0.0.1:8766/manage">打开管理助手 ↗</a><a href="http://127.0.0.1:8766/">打开视觉工作台 ↗</a></header>
+<nav><a href="#start">连接</a><a href="#chat">管理</a><a href="#bridge">对话调速</a><a href="#cam">看图</a><a href="#voice">语音</a><a href="#mem">记忆</a><a href="#code">编程</a><a href="#maint">备份和诊断</a><a href="#help">排障</a></nav>
+<section id="start"><h2>01　第一次连接与重启后使用</h2>
+<p><strong>在树莓派桌面</strong>，双击「PiLens 管理助手」。启动器打开 Chromium 和配对码窗口。把 10 位数字填到管理页，点击「进入管理工作台」。如果窗口被挡住，用 Alt + Tab 切换。双击「PiLens 视觉工作台」只打开相机页面。「PiLens 使用指南」可以离线打开。</p>
+<p><strong>在 Windows</strong>，让电脑与树莓派处在同一局域网。双击 PiLens-Manage.cmd，按终端提示输入树莓派 SSH 密码，输入时不会显示字符。看到 10 位配对码后，点击本页上方「打开管理助手」。保持转发窗口开启。PiLens.cmd 只建立视觉工作台连接，Pi-Assistant.cmd 进入终端助手。浏览器地址是 <code>http://127.0.0.1:8766/manage</code>，不需要把树莓派端口开放到外网。</p>
+<p>从视觉工作台点击「管理助手 ↗」也能进入。如需新的码，在树莓派或 SSH 终端执行 <code>~/pilens-pair</code>。一次性码 5 分钟有效，输错重新生成。管理会话最多 8 小时，关闭标签、锁定、服务重启或另一设备成功配对后可能要重新配对。</p>
+<p class="note">SSH 密码只在 SSH 登录提示处输入。网页只收一次性配对码。配对后请保护好浏览器，离开前点击「锁定」。重启后可用桌面或 Windows 启动器重新启动服务。</p></section>
+<section id="chat"><h2>02　用中文管理树莓派</h2>
+<p>进入「管理对话」后，输入问题，按 Enter 发送，Shift + Enter 换行。上方卡片显示温度、可用内存、剩余存储和模型状态。页面可见时每 15 秒刷新，也能手动刷新。</p>
+<ul><li>问「我现在还有多少内存？解释一下当前负载」。回答参考即时设备数据、最近对话及本地笔记。</li>
+<li>说「做一次健康检查」「备份 PiLens」「运行回归测试」「重启 Gemma」或「重启 PiLens」。也可直接点「快捷维护」。每次只提一个操作，检查确认卡后点「确认执行」。两分钟后失效。</li>
+<li>「维护记录」查看近期操作。重启申请只代表命令已提交，稍等后刷新查看状态。重启模型会中断回答，重启网页会让管理会话失效。</li></ul>
+<p>通用系统操作使用桌面「PiLens 终端助手」或 <code>~/pi-ai</code>。输入 <code>/status</code> 快速查看，<code>/exit</code> 退出。它可以建议单条 Linux 命令。核对命令后，普通操作输入 YES，管理员操作输入 ROOT，直接回车取消。执行后输入 y 把结果交给本地模型继续分析。不要批准看不懂的命令，尤其是删除、改网络或修改权限。</p></section>
+<section id="bridge"><h2>在管理对话里使用个人工作台</h2>
+<p>在 PiLens 配对一次即可。在「管理对话」里输入文字，或点击「语音输入」，说完停止，核对识别文字再发送。使用 Windows 浏览器时可用电脑麦克风。每次只说一个操作。</p>
+<ul><li><strong>查看实况</strong>　问「风扇现在多少转」「设备权限」「网络状态」「进程占用」。设备列表显示节点和读写权限，不能确认外设已接好。</li>
+<li><strong>调速</strong>　说「把风扇调到百分之七十五」「风扇调快一点」或「恢复风扇自动」。也能在右侧选 30%～100% 后点「应用速度」。调快或调慢一点按实际 PWM 增减 10 个百分点，在可调范围内取值。核对确认卡上的绝对目标，点击「确认执行」后再看实际 PWM 和 RPM。高温保护优先。</li>
+<li><strong>处理故障</strong>　说「风扇不转」「模型没响应」「摄像头打不开」或「故障诊断」。先看检查结果，再点「让 Gemma 分析检查结果」或发送「帮我分析风扇和温度」。需要修复时选择对应按钮。个人工作台断开时，点击「重连工作台」并确认。</li>
+<li><strong>更新和电源</strong>　「检查系统更新」会联网刷新软件包列表，可问「更新进度」。安装、整机重启或关机还要输入页面指定的确认文字。请先保存工作。安装更新期间不要断电。</li></ul>
+<p class="note">查询可以直接返回。修改设备设置需要确认，有效期两分钟。输入有误就点「取消」。模型给出建议，实际结果以设备读数和维护记录为准。</p></section>
+<section id="cam"><h2>03　物品识别与图片理解</h2>
+<p><strong>快速检测</strong>　在视觉工作台点击「识别一次」，或「启动摄像头」打开预览。连续检测由 YOLO26n 完成。默认置信度 45%，降低阈值可能增加误报。「保存画面」下载当前图。「记录目标出现」只统计数量增加，可在刷新前导出 CSV。用完点「停止摄像头」。</p>
+<p><strong>看图问答</strong>　打开管理助手的「图片理解」，选择 JPG、PNG、WebP 静物照片，或在停止其他相机客户端后点击「从树莓派取一帧」。输入「请读出标签上的英文并翻译，模糊处写不确定」，再点「分析图片」。取帧与分析分开，不会自动持续拍摄。</p>
+<p>仅对自己的静止物品使用，避免拍到他人、个人文件和密码。图片在请求中传给本机模型，不写入记忆。点「移除图片」清除当前预览。图片推理可能超过一分钟，识别结果请核实。</p></section>
+<section id="voice"><h2>04　离线语音</h2><p>在「管理对话」点「语音输入」，允许浏览器使用当前设备的麦克风，说完点「停止录音」，最长 15 秒。SenseVoice 在树莓派上识别，文字先进入输入框，校对后再发送。点「朗读回复」播放最近一条助手回复，再点停止。朗读使用 eSpeak NG，最多 450 字符。</p>
+<p>在电脑上打开网页就用电脑的麦克风和扬声器。树莓派本机需要相应的音频输入输出设备。遇到同音字请手动更正。没有配置常开麦克风或唤醒词。</p></section>
+<section id="mem"><h2>05　长期记忆</h2><p>点击回答下的「存为记忆」，或在「本地记忆」写下项目事实，例如「我用 OV5647，倾向先做单张检测」。编辑后点「保存记忆」。刷新页面，再询问相机型号即可验证。单条上限 500 字符。助手从最近 60 条中挑选至多 5 条供参考。只有手动保存的内容会进入长期记忆。</p>
+<p>点击「移除」并确认可删除当前笔记。既有备份仍包含旧记录。笔记位于 <code>~/.local/share/pilens/notes.sqlite3</code>，请勿录入密码或密钥。清空对话不会清除长期记忆。</p></section>
+<section id="code"><h2>06　生成、测试和修复 Python</h2><ol><li>「编程测试」中输入「写一个摄氏温度转华氏温度的函数，加入两个断言并输出结果」。点「生成代码」。</li><li>检查代码，再点「隔离运行」。结果区显示退出码、输出和异常。退出码 0 仅表示本次运行没有报错。</li><li>若测试失败，点「根据报错修复」，查看修改，再次运行。确认后可点「下载 .py」保存到浏览器所在设备。</li></ol>
+<p>每次使用独立的临时环境，主要支持 Python 标准库。限制为 192 MiB 内存、最长 10 秒、无联网、无个人目录、无物理摄像头。不要把此处当成系统终端。刷新或替换前先下载要保留的程序。</p></section>
+<section id="maint"><h2>07　健康检查、软件测试和备份</h2>
+<p>点击「执行离线健康检查」核查服务、温度、空间、模型文件、语音、相机节点和数据库。它不拍照。忙碌时先等当前模型请求结束再重试。「执行 PiLens 软件回归测试」只跑软件检查。</p>
+<p>「备份代码、记忆和维护记录」将项目的 Git 跟踪文件、两个服务配置、数据库快照和版本号保存为经过校验的 ZIP。打开文件管理器，按 Ctrl + L 后输入 <code>~/.local/share/pilens/backups</code>。备份含个人记忆，请妥善保管。它与系统位于同一张存储卡，建议另存一份到自己的外部存储。</p>
+<p>备份不包含模型、Python 环境、登录信息、settings.env 和完整系统。需要恢复时先解压到新目录，检查文件，在停止服务并保留当前数据库副本后才替换对应内容。网页没有覆盖恢复按钮。</p></section>
+<section id="help"><h2>08　出现问题时</h2><p>网页打不开时，先重新运行启动器。Windows 的脚本依赖当前局域网地址，地址变化后需更新脚本。主机密钥出现警告时先核实设备身份。不要关闭验证。</p>
+<p>在树莓派终端中，按需运行以下命令。</p><pre># 启动服务
+systemctl --user start pilens-gemma pilens
+# 检查状态
+~/pi-ai /status
+# 生成管理配对码
+~/pilens-pair
+# 查看最近日志
+journalctl --user -u pilens -u pilens-gemma -n 40 --no-pager
+# 停止两个服务
+systemctl --user stop pilens pilens-gemma</pre>
+<p>Raspberry Pi Connect 绑定成功后，可从账户设备列表打开远程桌面，再使用树莓派上的快捷方式。远程终端也能运行上述命令。远程连接需要网络，本地模型和本机工作台可离线运行。</p>
+<small>PiLens · 本机维护版　/　Raspberry Pi 5 · Debian 13</small></section><section id="fan"><h2>09　Pi Workbench 个人工作台与手动调速</h2>
+<p>树莓派桌面双击「Pi Workbench 个人工作台」，首次访问时可在本机查看并复制访问码。Windows 双击 Pi-Workbench.cmd，保持连接窗口打开，访问 <a href="http://127.0.0.1:8092/">个人工作台</a>。从 PiLens 管理对话调速无需单独打开此页。此独立页面，使用工作台专属访问码，与 PiLens 一次性配对码不同。</p>
+<ol><li>进入「风扇控制」，拖动「手动设定」滑块，选择 30%～100% 后点击「应用手动速度」。等几秒查看实际 PWM 和 RPM。PWM 是控制值，不代表最高转速的百分比。</li>
+<li>要让系统自动调节，点击「恢复自动」。温度过高或无法读取温度时，保护程序会要求全速。低温自动停转可以是正常现象。</li>
+<li>「软件更新」可检查系统软件包。安装前先备份，供电稳定时再操作。维护分支已阻止网页从 main 覆盖本地工作台。清理缓存可能让程序下次启动更慢，通常不必手动清理。</li>
+<li>电源操作会断开远程连接。先保存工作并停止正在进行的任务，再确认关机或重启。关机后无法靠已经断开的远程终端重新开机。</li></ol>
+<p>Pi Workbench 和 PiLens 均已加入用户启动目标。PiLens 会拉起 Gemma 服务，模型首次使用时才加载。相机默认待机。开机启动配置已核对，未为测试强制重启整机。</p>
+<p>通过 <a href="https://connect.raspberrypi.com/devices">Raspberry Pi Connect</a> 选择对应设备，使用 Screen sharing 打开桌面，Remote shell 打开终端。远程共享与终端使用官方 Connect 连接，管理网页端口仍只监听本机。</p>
+</section></main></html>

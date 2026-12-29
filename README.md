@@ -1,5 +1,7 @@
 # PiLens
 
+**Local management** · [Gemma and Pi Workbench setup](LOCAL-GEMMA.md) · Open `/manage` to check devices, diagnose faults or confirm fan speed changes. Optional services and models require separate setup.
+
 **English** · [简体中文](README.zh-CN.md)　|　[Wiki](https://github.com/Liu123215/PiLens/wiki) · [Setup](https://github.com/Liu123215/PiLens/wiki/Getting-started) · [Configuration](https://github.com/Liu123215/PiLens/wiki/Configuration) · [Troubleshooting](https://github.com/Liu123215/PiLens/wiki/Troubleshooting) · [API & tests](https://github.com/Liu123215/PiLens/wiki/Reference)
 
 Turn a Raspberry Pi and a camera into a local object detection console. Watch a live feed, identify objects with YOLO, save a JPEG or export a CSV of appearances. The interface is in Chinese. The [bilingual control guide](https://github.com/Liu123215/PiLens/wiki) maps each button to its action.
