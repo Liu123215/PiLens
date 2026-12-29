@@ -2,13 +2,13 @@
 
 ## 一键安装完整工作台
 
-推荐 Raspberry Pi 5 8GB、官方 Raspberry Pi OS 64 位桌面版 Trixie，预留至少 20 GiB。用普通桌面账户打开终端，联网执行一次。请先阅读安装脚本和 [Gemma 使用条款](https://ai.google.dev/gemma/terms)，按提示输入 sudo 密码。
+推荐 Raspberry Pi 5 8GB、官方 Raspberry Pi OS 64 位桌面版 Trixie，预留至少 20 GiB。完整安装要求 ARM64、桌面用户会话，且项目位于 `~/PiLens`；若目录已存在，先核对现有项目再续装。用普通桌面账户打开终端，联网执行一次。请先阅读安装脚本和 [Gemma 使用条款](https://ai.google.dev/gemma/terms)，按提示输入 sudo 密码。
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git && cd "$HOME" && git clone --depth 1 --branch main https://github.com/Liu123215/PiLens.git PiLens && bash "$HOME/PiLens/install.sh" --full
 ```
 
-自动安装 PiLens、[个人工作台](https://github.com/Liu123215/raspberry-pi-workbench)、YOLO26n、Gemma 4 E4B、SenseVoice、朗读和隔离 Python。为当前用户配置风扇、缓存、系统更新和电源操作的受限 sudo 助手。用户登录后自动启动服务，管理页只监听本机。只需基础视觉功能时保留原命令 `bash install.sh`。
+自动安装 PiLens、[个人工作台](https://github.com/Liu123215/raspberry-pi-workbench)、YOLO26n、Gemma 4 E4B、SenseVoice、朗读和隔离 Python。为当前用户配置风扇、缓存、系统更新和电源操作的受限 sudo 助手。安装脚本启用 PiLens 用户服务，并由它拉起 Gemma 服务；管理页只监听本机。只需基础视觉功能时保留原命令 `bash install.sh`。
 
 - 双击桌面「PiLens 管理助手」，或运行 `~/pilens-pair` 并在 http://127.0.0.1:8766/manage 输入一次性配对码。试问「设备权限」「风扇现在多少转」。参阅 [中文指南](guide.html)。
 - 中断后运行 `cd ~/PiLens && bash install.sh --full`。已有配置会保留，冲突时先核对提示。模型支持断点续传与 SHA-256 校验。可用 HF_ENDPOINT 指定可信镜像，软件包使用当前系统源。完成后日常推理可离线。
@@ -26,20 +26,20 @@ PiLens 把树莓派和摄像头变成一个本地视觉工作台。打开浏览�
 - **固定数据预览：** 选择 **Code → Download ZIP**，解压后在电脑浏览器中打开 [index.html](index.html)。无需树莓派、摄像头或模型。将置信度从 **45%** 调至 **65%**：手机的模拟得分为 62%，因此消失；键盘和杯子保留。
 - **Rover 仿真：** [PiLens Rover](robot/README.md) 提供司机控制台、仿真车辆、AI 副驾、任务编排、激光建图与回放。使用 Python 3.10+ 运行 `python3 -m robot.station --open`；无需相机、电机或另行下载聊天模型。[使用与研究报告](robot/RESEARCH.md) · [全套设施材料清单与预算](robot/BOM.md)。
 
-## 已实测环境
+## 历史实测基线与当前完整安装目标
 
 | 项目 | 已记录的实测配置 |
 | --- | --- |
 | 硬件与摄像头 | 树莓派 5，CSI OV5647 |
 | 画面与识别 | 640 × 480 JPEG；YOLO26n，推理尺寸 320 |
-| 软件与可选助手 | Python 3.13；llama.cpp + Qwen3.5-2B |
-| 系统版本及其他组合 | 未记录 |
+| 早期功能 smoke test 助手 | Python 3.13；llama.cpp + Qwen3.5-2B |
+| 当前完整安装目标 | Raspberry Pi OS 64 位桌面版 Trixie；LiteRT-LM 0.21.0 + Gemma 4 E4B；YOLO26n |
 
-下方实机测试是功能 smoke test，不含识别准确率评测和全新系统安装验证。FPS 和延迟尚未记录；其他配置需自行验证。
+下方实机测试是功能 smoke test，不含识别准确率评测和全新系统安装验证。完整安装仍需在真正全新的实机系统上验证。页面 FPS 统计浏览器完成画面刷新的频率，不是 YOLO 单独推理 FPS；帧 API 吞吐量、延迟是不同指标，跨模型、负载或图像尺寸比较时应控制测试条件。
 
 ## 安全与数据
 
-PiLens 没有登录验证，请保留本机监听；远程访问可使用下方 SSH 隧道。摄像头画面在树莓派和连接的浏览器之间传输；保存画面或导出 CSV 时由浏览器下载。启用助手时，文字发送到配置的模型服务，请确认服务的部署位置。
+视觉工作台无用户登录；管理页 `/manage` 的操作需一次性配对码（5 分钟有效，输错也会失效），配对会话最长 8 小时，新的成功配对会终止上一会话。设备修改需确认；系统安装更新、重启、关机还需输入指定确认文字。两个页面均只监听本机，远程访问使用下方 SSH 隧道。摄像头画面在树莓派和连接的浏览器之间传输；保存画面或导出 CSV 时由浏览器下载。视觉助手的文字发送到配置的模型服务；配对管理页可把用户明确选择的图片发送给本机 Gemma 服务。勿暴露页面或分享配对码。
 
 ## 画面和指令如何处理
 
@@ -54,11 +54,11 @@ flowchart LR
     L -.->|工具名称| Pi
 ```
 
-摄像头画面在树莓派和连接的浏览器之间传输。浏览器负责绘制检测框和下载文件。可选的本地助手根据文字指令选择识别、拍照或查询设备状态。**不安装语言模型也能直接使用这些基础功能。**
+摄像头画面在树莓派和连接的浏览器之间传输。浏览器负责绘制检测框和下载文件。视觉助手根据文字指令选择识别、拍照或查询设备状态，Gemma 模式还可回答文字问题。管理页另有受限设备工具与确认流程。**不安装语言模型也能直接使用这些基础功能。**
 
 ## 在树莓派上运行
 
-准备 64 位 Raspberry Pi OS、Git、可用的软件源和网络连接。先关闭其他占用摄像头的应用。使用 CSI 排线摄像头时，先运行 `rpicam-hello --list-cameras`，确认系统能列出摄像头。
+以下为基础视觉安装，不会自动部署 Gemma、个人工作台或离线语音。准备 64 位 Raspberry Pi OS、Git、可用的软件源和网络连接。先关闭其他占用摄像头的应用。使用 CSI 排线摄像头时，先运行 `rpicam-hello --list-cameras`，确认系统能列出摄像头。
 
 ```bash
 git clone https://github.com/Liu123215/PiLens.git
@@ -72,11 +72,11 @@ bash install.sh
 bash start.sh
 ```
 
-在树莓派上访问 <http://127.0.0.1:8766/>。**打开实机页面就会启动摄像头**，默认开启连续检测。第一次识别需要加载模型。用完后点击「停止摄像头」释放设备，在服务终端按 `Ctrl+C` 退出。
+在树莓派上访问 <http://127.0.0.1:8766/>。**摄像头默认待机**；点击「启动摄像头」开启预览，或点击「识别一次」单次采集。连续检测默认勾选，但只有启动预览才会连续运行。第一次识别需要加载模型。用完后点击「停止摄像头」释放设备，在服务终端按 `Ctrl+C` 退出。
 
 ### 启动检查与快速排查
 
-成功启动后，页面应显示摄像头画面；默认开启连续检测，检测到目标时显示框和置信度。首次识别需要加载模型。
+成功启动后，点击「启动摄像头」显示摄像头画面；预览开启时默认连续检测，检测到目标时显示框和置信度。首次识别需要加载模型。
 
 | 情况 | 先检查 |
 | --- | --- |
@@ -95,7 +95,7 @@ bash start.sh
 ssh -N -L 127.0.0.1:8766:127.0.0.1:8766 USER@PI_HOST
 ```
 
-在这台电脑上访问 <http://127.0.0.1:8766/>。PiLens 没有登录验证，请保留本机监听，隧道两端都使用端口 8766。
+在这台电脑上访问 <http://127.0.0.1:8766/>。视觉工作台无用户登录，请保留本机监听，隧道两端使用端口 8766。需要管理时，在树莓派 SSH 终端生成配对码，经同一隧道访问 `/manage`。
 
 ## 第一次使用
 
@@ -113,7 +113,8 @@ ssh -N -L 127.0.0.1:8766:127.0.0.1:8766 USER@PI_HOST
 修改 `settings.env` 后，通过[启动脚本](start.sh)重启服务。启动脚本会将该文件作为 Shell 代码执行，请只使用可信的配置文件和模型权重。
 
 - **目标检测**　`PI_YOLO=models/yolo26n.pt` 指定权重，`PI_SIZE=320` 控制推理输入尺寸。要识别自定义类别，需提供用相应类别训练过的兼容模型。
-- **本地助手**　示例配置连接 `127.0.0.1:8080` 上支持 JSON Schema 的 llama.cpp 服务，模型别名为 `pi-chat`。若使用端口为 `11434` 的 Ollama，请设置 `PI_BACKEND=ollama`，并将 `PI_LLM` 改为已安装的模型名。两种服务都需要自行部署。
+- **完整安装助手**　`PI_BACKEND=litert`、`PI_LLM=gemma-4-e4b` 连接本机 `127.0.0.1:8080` 的 LiteRT-LM 服务，完整安装自动提供模型和服务，参阅 [LOCAL-GEMMA.md](LOCAL-GEMMA.md)。
+- **基础安装的可选后端**　示例配置连接 `127.0.0.1:8080` 上支持 JSON Schema 的 llama.cpp 服务，模型别名为 `pi-chat`。若使用端口为 `11434` 的 Ollama，请设置 `PI_BACKEND=ollama`，并将 `PI_LLM` 改为已安装的模型名。基础安装不会自动部署这两种服务。
 - **试一句指令**　发送“识别画面里的物品，再查温度”，预期依次看到 `detect` 和 `status`。发送“拍一张照片”可请求助手重新采集一张无框照片。
 
 ## 实机测试
@@ -127,11 +128,11 @@ TEST_AGENT=1 .venv/bin/python tests/smoke.py
 
 [测试脚本](tests/smoke.py)会临时启停摄像头，检查画面采集、设备重开、并发请求、参数校验和跨源请求拒绝。测试过程中不保存照片。
 
-实测配置与范围见 [已实测环境](#已实测环境)。
+无硬件回归测试：在项目根目录执行 `python3 -m unittest discover -s tests -v`。这些测试按需使用隔离仿真或模拟对象，不等同于实测摄像头、风扇或全新系统安装。实测配置与范围见 [历史实测基线](#历史实测基线与当前完整安装目标)。
 
 
 ## 许可与第三方组件
 
 仓库不包含模型权重和实拍图片。仓库根目录未发现项目 LICENSE 文件；使用或再分发项目代码前，请向维护者确认授权。
 
-模型权重与依赖分别受其项目条款约束，部署或再分发前请查看：[Ultralytics 许可](https://www.ultralytics.com/license)、[Qwen3.5-2B 模型卡](https://huggingface.co/Qwen/Qwen3.5-2B) 和 [llama.cpp 许可](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE)。其他依赖请查阅 [安装脚本](install.sh)及各项目许可证。
+模型权重与依赖分别受其项目条款约束，部署或再分发前请查看：[Gemma 使用条款](https://ai.google.dev/gemma/terms)、[Ultralytics 许可](https://www.ultralytics.com/license)、[Qwen3.5-2B 模型卡](https://huggingface.co/Qwen/Qwen3.5-2B) 和 [llama.cpp 许可](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE)。其他依赖请查阅 [安装脚本](install.sh)及各项目许可证。
