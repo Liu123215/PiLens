@@ -20,3 +20,5 @@
 - 运行 `.venv/bin/python -m unittest discover -s tests -p 'test_*local.py'` 可检查管理逻辑。完整用法见 [离线指南](guide.html)。
 
 完整安装使用 ARM64 CPU 版 torch 2.8.0 与 torchvision 0.23.0。重建环境时应约束这两个版本，避免引入 CUDA 依赖。执行 bash install.sh --full 可安装模型及用户服务。
+
+从基础版切换到完整安装时，如已有 settings.env 的模型配置冲突，安装会在下载或变更服务前停止。核对现有配置后再重试，不自动覆盖。

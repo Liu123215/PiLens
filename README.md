@@ -8,7 +8,7 @@ Use Raspberry Pi 5 (8 GB recommended), an ARM64 desktop user session and at leas
 sudo apt-get update && sudo apt-get install -y git && cd "$HOME" && git clone --depth 1 --branch main https://github.com/Liu123215/PiLens.git PiLens && bash "$HOME/PiLens/install.sh" --full
 ```
 
-Resume with `bash ~/PiLens/install.sh --full`. Existing settings are preserved; if the model configuration conflicts, review it rather than overwriting it. Model downloads support resuming and SHA-256 verification. Verify the full installation with `bash ~/PiLens/install.sh --check`; existing services, the model endpoint, offline local tests and device health are checked. The installer enables the PiLens user service, which starts the Gemma service. SSH and Raspberry Pi Connect setup are separate.
+Resume with `bash ~/PiLens/install.sh --full`. Existing settings are preserved; if the model configuration conflicts, the full installer stops before package or model downloads and service changes. Review the existing settings rather than overwriting them. Model downloads support resuming and SHA-256 verification. Verify the full installation with `bash ~/PiLens/install.sh --check`; existing services, the model endpoint, offline local tests and device health are checked. The installer enables the PiLens user service, which starts the Gemma service. SSH and Raspberry Pi Connect setup are separate.
 
 Open the desktop manager or run `~/pilens-pair` and visit <http://127.0.0.1:8766/manage>. Enter the one-time pairing code. For camera-only setup, see the basic installation below. [Chinese instructions](README.zh-CN.md).
 

@@ -16,6 +16,16 @@ if [[ ${1:-} == --check ]]; then
   exit
 fi
 [[ $# == 0 ]] || exit 2
+check_settings() {
+  if [[ -e settings.env ]]; then
+    grep -qx PI_BACKEND=litert settings.env && grep -qx PI_LLM=gemma-4-e4b settings.env || {
+      echo 'Review existing settings.env (litert / gemma-4-e4b)' >&2
+      exit 1
+    }
+  fi
+}
+# Refuse conflicting configuration before package/model downloads or service changes.
+check_settings
 systemctl --user show-environment >/dev/null
 repo=https://github.com/Liu123215/raspberry-pi-workbench.git
 if [[ ! -e "$wb" ]]; then git clone --depth 1 --branch main "$repo" "$wb"; fi
@@ -55,11 +65,12 @@ if [[ ! -s "$model" ]]; then
   "$ai/venv/bin/litert-lm" import "$ai/gemma-4-E4B-it.litertlm" gemma-4-e4b
 fi
 printf '%s  %s\n' "$hash" "$model" | sha256sum -c -
+check_settings
 bash "$wb/install.sh"
 if [[ ! -e settings.env ]]; then
   sed -e 's/^PI_BACKEND=.*/PI_BACKEND=litert/' -e 's/^PI_LLM=.*/PI_LLM=gemma-4-e4b/' settings.env.example >settings.env
 else
-  grep -qx PI_BACKEND=litert settings.env && grep -qx PI_LLM=gemma-4-e4b settings.env || { echo 'Review existing settings.env (litert / gemma-4-e4b)'; exit 1; }
+  check_settings
 fi
 if [[ ! -e "$HOME/pilens-pair" ]]; then
   printf '%s\n' '#!/bin/sh' 'exec "$HOME/PiLens/.venv/bin/python" "$HOME/PiLens/workbench.py"' >"$HOME/pilens-pair"

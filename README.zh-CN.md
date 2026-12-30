@@ -11,7 +11,7 @@ sudo apt-get update && sudo apt-get install -y git && cd "$HOME" && git clone --
 自动安装 PiLens、[个人工作台](https://github.com/Liu123215/raspberry-pi-workbench)、YOLO26n、Gemma 4 E4B、SenseVoice、朗读和隔离 Python。为当前用户配置风扇、缓存、系统更新和电源操作的受限 sudo 助手。安装脚本启用 PiLens 用户服务，并由它拉起 Gemma 服务；管理页只监听本机。只需基础视觉功能时保留原命令 `bash install.sh`。
 
 - 双击桌面「PiLens 管理助手」，或运行 `~/pilens-pair` 并在 http://127.0.0.1:8766/manage 输入一次性配对码。试问「设备权限」「风扇现在多少转」。参阅 [中文指南](guide.html)。
-- 中断后运行 `cd ~/PiLens && bash install.sh --full`。已有配置会保留，冲突时先核对提示。模型支持断点续传与 SHA-256 校验。可用 HF_ENDPOINT 指定可信镜像，软件包使用当前系统源。完成后日常推理可离线。
+- 中断后运行 `cd ~/PiLens && bash install.sh --full`。已有配置会保留；模型配置冲突时完整安装会在软件包下载、模型下载或服务变更前停止，先核对提示，不会覆盖现有配置。模型支持断点续传与 SHA-256 校验。可用 HF_ENDPOINT 指定可信镜像，软件包使用当前系统源。完成后日常推理可离线。
 - 自检运行 `cd ~/PiLens && bash install.sh --check`。安装前接好摄像头。SSH、Connect 账户绑定与个人备份恢复需单独处理。
 
 **本地管理助手** · [配置 Gemma 和个人工作台](LOCAL-GEMMA.md) · 访问 `/manage`，可对话查设备、排障和确认风扇调速。完整安装会配置模型和配套服务。
