@@ -46,8 +46,29 @@ envpip "$voice/venv" 'sherpa-onnx==2.0.4' numpy
 download() {
   local dst=$1 url=$2 hash=$3
   if [[ ! -f "$dst" ]]; then
-    curl -fL --retry 5 --connect-timeout 30 -C - -o "$dst.part" "$url"
-    printf '%s  %s\n' "$hash" "$dst.part" | sha256sum -c -
+    # A previous run may have finished transferring but stopped before mv.
+    # Check first instead of requesting a range past the end of the asset.
+    if [[ -f "$dst.part" ]] && printf '%s  %s\n' "$hash" "$dst.part" | sha256sum -c --status -; then
+      mv "$dst.part" "$dst"
+      return
+    fi
+    local status
+    if curl -fL --retry 5 --connect-timeout 30 -C - -o "$dst.part" "$url"; then
+      if ! printf '%s  %s\n' "$hash" "$dst.part" | sha256sum -c -; then
+        echo "Invalid completed download: $dst.part; retry the installer to start fresh." >&2
+        rm -f -- "$dst.part"
+        return 1
+      fi
+    else
+      status=$?
+      # curl 33 means the requested resume range is unsupported. Keep
+      # partial data for ordinary transfer interruption, but not this range.
+      if [[ $status == 33 ]]; then
+        echo "Cannot resume: $dst.part; retry the installer to start fresh." >&2
+        rm -f -- "$dst.part"
+      fi
+      return "$status"
+    fi
     mv "$dst.part" "$dst"
   else
     printf '%s  %s\n' "$hash" "$dst" | sha256sum -c -

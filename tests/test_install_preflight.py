@@ -76,3 +76,102 @@ class InstallPreflight(unittest.TestCase):
         self.assertEqual(result.returncode, 97, result.stdout + result.stderr)
         self.assertEqual(self.log.read_text().splitlines(), ["systemctl", "git", "sudo"])
         self.assertFalse((self.checkout / "settings.env").exists())
+
+    def enable_download_stage(self):
+        # All external operations are harmless stubs; stop before the second
+        # download so model import, service installation, and health checks
+        # cannot run. Only the first checksum is adapted to fixture bytes.
+        self.stub("sudo", 'printf "sudo\\n" >> "$INSTALL_TEST_LOG"')
+        self.stub("python3", """
+for dest; do :; done
+mkdir -p "$dest/bin"
+printf '%s\\n' '#!/bin/sh' 'exit 0' > "$dest/bin/python"
+chmod 700 "$dest/bin/python"
+""")
+        self.stub("sha256sum", """
+IFS= read -r record
+[ "${record%% *}" = 9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef ] || exit 98
+path=${record#*  }
+printf '%s  %s\\n' "$(printf complete | /usr/bin/sha256sum | cut -d' ' -f1)" "$path" | /usr/bin/sha256sum "$@"
+""")
+        self.stub("curl", """
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -o) shift; dst=$1 ;;
+    esac
+    shift
+done
+[ "$dst" = "models/yolo26n.pt.part" ] || exit 97
+printf 'curl-first:%s\\n' "$(cat "$dst" 2>/dev/null || true)" >> "$INSTALL_TEST_LOG"
+case "$DOWNLOAD_MODE" in
+    interrupted) printf comp > "$dst"; exit 56 ;;
+    corrupt) printf corrupt > "$dst" ;;
+    ok)
+        if [ ! -e "$dst" ]; then printf complete > "$dst";
+        elif [ "$(cat "$dst")" = comp ]; then printf lete >> "$dst";
+        else exit 33;
+        fi ;;
+    *) exit 98 ;;
+esac
+""")
+        self.final = self.checkout / "models/yolo26n.pt"
+        self.part = self.final.with_suffix(".pt.part")
+        self.final.parent.mkdir()
+        self.env["DOWNLOAD_MODE"] = "ok"
+
+    def test_completed_corrupt_transfer_can_be_retried(self):
+        self.enable_download_stage()
+        self.env["DOWNLOAD_MODE"] = "corrupt"
+        result = self.invoke()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.final.exists())
+        self.assertFalse(self.part.exists(), "bad completed .part must not poison retry")
+        self.env["DOWNLOAD_MODE"] = "ok"
+        result = self.invoke()
+        self.assertEqual(result.returncode, 97, result.stdout + result.stderr)
+        self.assertEqual(self.final.read_text(), "complete")
+        self.assertFalse(self.part.exists())
+
+    def test_interrupted_transfer_preserves_prefix_and_can_resume(self):
+        self.enable_download_stage()
+        self.env["DOWNLOAD_MODE"] = "interrupted"
+        result = self.invoke()
+        self.assertEqual(result.returncode, 56, result.stdout + result.stderr)
+        self.assertEqual(self.part.read_text(), "comp")
+        self.assertFalse(self.final.exists())
+        self.env["DOWNLOAD_MODE"] = "ok"
+        result = self.invoke()
+        self.assertEqual(result.returncode, 97, result.stdout + result.stderr)
+        self.assertEqual(self.final.read_text(), "complete")
+        self.assertFalse(self.part.exists())
+        self.assertIn("curl-first:comp", self.log.read_text())
+
+    def test_valid_completed_part_promoted_without_another_download(self):
+        self.enable_download_stage()
+        self.part.write_text("complete")
+        result = self.invoke()
+        self.assertEqual(result.returncode, 97, result.stdout + result.stderr)
+        self.assertEqual(self.final.read_text(), "complete")
+        self.assertFalse(self.part.exists())
+        self.assertNotIn("curl-first:", self.log.read_text())
+
+    def test_existing_corrupt_final_is_preserved_and_not_redownloaded(self):
+        self.enable_download_stage()
+        self.final.write_text("existing broken final")
+        self.part.write_text("existing partial")
+        result = self.invoke()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.final.read_text(), "existing broken final")
+        self.assertEqual(self.part.read_text(), "existing partial")
+        self.assertNotIn("curl-first:", self.log.read_text())
+
+    def test_unresumable_partial_can_be_retried(self):
+        self.enable_download_stage()
+        self.part.write_text("bad old partial")
+        result = self.invoke()
+        self.assertEqual(result.returncode, 33, result.stdout + result.stderr)
+        self.assertFalse(self.part.exists())
+        self.assertFalse(self.final.exists())
+        result = self.invoke()
+        self.assertEqual(result.returncode, 97, result.stdout + result.stderr)
+        self.assertEqual(self.final.read_text(), "complete")
